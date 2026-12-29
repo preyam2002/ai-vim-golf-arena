@@ -194,12 +194,11 @@ function streamFromCachedSolution(result: RunResult, speed: number = 1) {
     async start(controller) {
       // Pace tokens at the model's original cadence, scaled by playback speed.
       // 1x → real generation time; 5x → 5× faster; etc.
-      let lastTs = 0;
+      // Wait for the clock, not once per token: thousands of short sleeps add up to minutes.
+      const startedAt = Date.now();
       for (const event of timeline) {
-        const delta = Math.max(0, event.timestampMs - lastTs);
-        const scaled = delta / safeSpeed;
-        if (scaled > 0) await sleep(scaled);
-        lastTs = event.timestampMs;
+        const wait = startedAt + event.timestampMs / safeSpeed - Date.now();
+        if (wait > 1) await sleep(wait);
         controller.enqueue(
           encoder.encode(
             `data: ${JSON.stringify({
