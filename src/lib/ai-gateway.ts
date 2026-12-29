@@ -6,6 +6,11 @@ import { generateText, gateway, createGateway } from "ai";
 export const availableModels: ModelConfig[] = [
   // Anthropic
   {
+    id: "claude-fable-5-2",
+    name: "Claude Fable 5.2",
+    provider: "Anthropic",
+  },
+  {
     id: "claude-opus-5-6",
     name: "Claude Opus 5.6",
     provider: "Anthropic",

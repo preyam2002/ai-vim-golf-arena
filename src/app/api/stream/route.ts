@@ -60,6 +60,13 @@ async function handleStreamPost(request: NextRequest) {
   const cachedSolution =
     challengeId && getOfflineSolution(challengeId, modelId);
 
+  if (cachedSolution?.error) {
+    return new Response(JSON.stringify({ error: cachedSolution.error }), {
+      status: 502,
+      headers: withCors({ "Content-Type": "application/json" }),
+    });
+  }
+
   if (cachedSolution) {
     console.log(
       `[stream] offline cache hit challenge=${challengeId} model=${modelId}`

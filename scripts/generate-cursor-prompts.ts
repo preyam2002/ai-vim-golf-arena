@@ -39,6 +39,7 @@ const MODEL_IDS = [
   "grok-4",
   "kimi-k2-5",
   "composer-2",
+  "claude-fable-5-2",
   "claude-opus-5-6",
   "claude-sonnet-5-6",
   "gpt-6-3-astra",

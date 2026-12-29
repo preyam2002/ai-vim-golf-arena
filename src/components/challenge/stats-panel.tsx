@@ -55,7 +55,8 @@ export function StatsPanel({ result }: StatsPanelProps) {
         )}
         {status === "error" && (
           <div className="mb-4 rounded-lg border border-dashed border-rose-400/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-100">
-            Run failed due to an error; retry the model to view full stats.
+            {result.error ??
+              "Run failed due to an error; retry the model to view full stats."}
           </div>
         )}
         <div className="grid grid-cols-2 gap-4">

@@ -14,7 +14,7 @@ RESPONSES_DIR="data/cursor-responses"
 INDEX_FILE="$PROMPTS_DIR/index.json"
 SOLUTIONS_FILE="data/challenge-solutions.json"
 
-ALL_MODELS=(claude-opus-4-6 claude-sonnet-4-6 gpt-5-4 gpt-5-4-mini codex-5-3 codex-5-2 gemini-3-1-pro grok-4 kimi-k2-5 composer-2 claude-opus-5-6 claude-sonnet-5-6 gpt-6-3-astra gpt-6-2-sol gemini-4-carbon)
+ALL_MODELS=(claude-opus-4-6 claude-sonnet-4-6 gpt-5-4 gpt-5-4-mini codex-5-3 codex-5-2 gemini-3-1-pro grok-4 kimi-k2-5 composer-2 claude-fable-5-2 claude-opus-5-6 claude-sonnet-5-6 gpt-6-3-astra gpt-6-2-sol gemini-4-carbon)
 
 # The newer models run without tools or personal setup, so none of them can test an answer in Vim first.
 CLAUDE="claude --print --output-format json --safe-mode --tools '' --no-session-persistence --effort high"
@@ -33,6 +33,7 @@ get_cli_cmd() {
     grok-4)             echo "$CURSOR agent --print --output-format json --model grok-4-20" ;;
     kimi-k2-5)          echo "$CURSOR agent --print --output-format json --model kimi-k2.5" ;;
     composer-2)         echo "$CURSOR agent --print --output-format json --model composer-2" ;;
+    claude-fable-5-2)   echo "$CLAUDE --model claude-fable-5-2" ;;
     claude-opus-5-6)    echo "$CLAUDE --model claude-opus-5-6" ;;
     claude-sonnet-5-6)  echo "$CLAUDE --model claude-sonnet-5-6" ;;
     gpt-6-3-astra)      echo "$CODEX -m gpt-6.3-astra -" ;;

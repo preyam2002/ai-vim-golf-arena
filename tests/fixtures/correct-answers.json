@@ -1,11 +1,13 @@
 {
  "9v00662cd3cb00000000026d": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-5-6",
   "codex-5-2"
  ],
  "9v006637d03a00000000026f": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-5-6",
@@ -14,9 +16,11 @@
   "gpt-6-3-astra"
  ],
  "9v00663ab20e000000000270": [
+  "claude-fable-5-2",
   "gemini-3-1-pro"
  ],
  "9v00663b9c09000000000271": [
+  "claude-fable-5-2",
   "claude-opus-5-6",
   "gpt-6-2-sol",
   "gpt-6-3-astra"
@@ -38,6 +42,7 @@
   "gpt-6-3-astra"
  ],
  "9v00665943dc000000000278": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -55,6 +60,7 @@
   "gpt-6-3-astra"
  ],
  "9v006661427f00000000027a": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -76,12 +82,14 @@
   "composer-2"
  ],
  "9v00668b48dc00000000027f": [
+  "claude-fable-5-2",
   "claude-opus-5-6",
   "claude-sonnet-5-6",
   "codex-5-3",
   "gpt-6-3-astra"
  ],
  "9v00668c77cf0000000002a0": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-5-6",
@@ -95,6 +103,7 @@
   "composer-2"
  ],
  "9v006694339a0000000002e2": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-5-6",
@@ -105,6 +114,7 @@
   "gpt-6-2-sol"
  ],
  "9v00669b3ff1000000000303": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -123,6 +133,7 @@
   "gpt-6-3-astra"
  ],
  "9v0066cbb6a1000000000345": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-5-6",
@@ -133,6 +144,7 @@
   "gpt-6-3-astra"
  ],
  "9v0066d8266e000000000367": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -142,6 +154,7 @@
   "gpt-6-3-astra"
  ],
  "9v0066d89856000000000388": [
+  "claude-fable-5-2",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
   "claude-sonnet-5-6",
@@ -152,6 +165,7 @@
   "kimi-k2-5"
  ],
  "9v0066daede50000000003a8": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-5-6",
@@ -162,6 +176,7 @@
   "kimi-k2-5"
  ],
  "9v0066dd4c360000000003c9": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -178,6 +193,7 @@
   "kimi-k2-5"
  ],
  "9v0066f4e39400000000040b": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -188,6 +204,7 @@
   "gpt-6-3-astra"
  ],
  "9v0066fbf17000000000042c": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -198,6 +215,7 @@
   "gpt-6-3-astra"
  ],
  "9v0066fd18cf00000000044d": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-5-6",
@@ -205,6 +223,7 @@
   "gemini-3-1-pro"
  ],
  "9v0066fde7b000000000046f": [
+  "claude-fable-5-2",
   "claude-opus-5-6",
   "claude-sonnet-5-6",
   "codex-5-2",
@@ -216,6 +235,7 @@
   "kimi-k2-5"
  ],
  "9v0066fe482500000000048f": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "codex-5-2",
@@ -229,6 +249,7 @@
   "gemini-3-1-pro"
  ],
  "9v0067006cf50000000004d1": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -243,6 +264,7 @@
   "kimi-k2-5"
  ],
  "9v0067037b1c0000000004f3": [
+  "claude-fable-5-2",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
   "codex-5-2",
@@ -254,6 +276,7 @@
   "kimi-k2-5"
  ],
  "9v006705493c000000000513": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -269,6 +292,7 @@
   "kimi-k2-5"
  ],
  "9v0067056336000000000514": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-5-6",
@@ -281,6 +305,7 @@
   "gpt-6-3-astra"
  ],
  "9v006715b7d2000000000535": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "codex-5-2",
@@ -291,12 +316,14 @@
   "gpt-6-3-astra"
  ],
  "9v00671803aa000000000555": [
+  "claude-fable-5-2",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
   "claude-sonnet-5-6",
   "gpt-6-3-astra"
  ],
  "9v006722bece000000000576": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-5-6",
@@ -304,10 +331,12 @@
   "gpt-6-2-sol"
  ],
  "9v0067255515000000000597": [
+  "claude-fable-5-2",
   "claude-opus-5-6",
   "claude-sonnet-5-6"
  ],
  "9v00672c1db90000000005ba": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-5-6",
@@ -316,11 +345,13 @@
   "gpt-6-3-astra"
  ],
  "9v006733c56b0000000005d9": [
+  "claude-fable-5-2",
   "claude-sonnet-5-6",
   "codex-5-3",
   "gpt-6-2-sol"
  ],
  "9v00673faf4c0000000005fb": [
+  "claude-fable-5-2",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
   "claude-sonnet-5-6",
@@ -335,6 +366,7 @@
   "kimi-k2-5"
  ],
  "9v0067401f2500000000061b": [
+  "claude-fable-5-2",
   "claude-opus-5-6",
   "claude-sonnet-5-6",
   "codex-5-3",
@@ -354,6 +386,7 @@
   "gpt-6-3-astra"
  ],
  "9v00674fdf8000000000065d": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -366,6 +399,7 @@
   "kimi-k2-5"
  ],
  "9v006763eed900000000067e": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -377,6 +411,7 @@
   "gpt-6-3-astra"
  ],
  "9v0067a47b9200000000069f": [
+  "claude-fable-5-2",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
   "claude-sonnet-5-6",
@@ -388,6 +423,7 @@
   "gpt-6-3-astra"
  ],
  "9v0068583e17000000000702": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -401,6 +437,7 @@
   "kimi-k2-5"
  ],
  "9v00686695ea000000000723": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -411,6 +448,7 @@
   "gpt-6-3-astra"
  ],
  "static-1": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -443,6 +481,7 @@
   "kimi-k2-5"
  ],
  "static-3": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -456,6 +495,7 @@
   "gpt-6-3-astra"
  ],
  "static-4": [
+  "claude-fable-5-2",
   "claude-opus-5-6",
   "claude-sonnet-5-6",
   "codex-5-2",
@@ -468,6 +508,7 @@
   "kimi-k2-5"
  ],
  "static-5": [
+  "claude-fable-5-2",
   "claude-opus-5-6",
   "claude-sonnet-5-6",
   "codex-5-2",
@@ -481,6 +522,7 @@
   "kimi-k2-5"
  ],
  "static-6": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -495,6 +537,7 @@
   "kimi-k2-5"
  ],
  "static-7": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
@@ -508,6 +551,7 @@
   "gpt-6-3-astra"
  ],
  "static-8": [
+  "claude-fable-5-2",
   "claude-opus-5-6",
   "claude-sonnet-4-6",
   "claude-sonnet-5-6",
@@ -519,6 +563,7 @@
   "kimi-k2-5"
  ],
  "static-9": [
+  "claude-fable-5-2",
   "claude-opus-4-6",
   "claude-opus-5-6",
   "claude-sonnet-4-6",

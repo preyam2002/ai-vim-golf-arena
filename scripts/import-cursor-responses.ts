@@ -62,6 +62,7 @@ const MODEL_NAMES: Record<string, string> = {
   "grok-4": "Grok 4",
   "kimi-k2-5": "Kimi K2.5",
   "composer-2": "Composer 2",
+  "claude-fable-5-2": "Claude Fable 5.2",
   "claude-opus-5-6": "Claude Opus 5.6",
   "claude-sonnet-5-6": "Claude Sonnet 5.6",
   "gpt-6-3-astra": "GPT-6.3 Astra",
@@ -117,7 +118,7 @@ function replayKeystrokes(startText: string, keystrokes: string): string {
   let remaining = keystrokes;
 
   while (remaining.length > 0) {
-    const stroke = extractKeystroke(remaining);
+    const stroke = extractKeystroke(remaining, true);
     if (!stroke) break;
     state = executeKeystroke(state, stroke);
     remaining = remaining.slice(stroke.length);
