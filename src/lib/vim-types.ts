@@ -152,7 +152,8 @@ export interface VimState {
   lastMacroRegister: string | null;
   searchState: SearchState;
   lastFindChar: FindChar | null;
-  lastSubstitute: { pattern: string; replacement: string; flags: string } | null;
+  /** `replacement` is null when only :global has set the pattern. */
+  lastSubstitute: { pattern: string; replacement: string | null; flags: string } | null;
   lastExCommand: string | null;
   lastChange: LastChange | null;
   lastInsertKeys: string[];

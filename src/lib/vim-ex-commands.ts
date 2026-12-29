@@ -130,7 +130,8 @@ function parseCommands(source: string): Command[] {
       break;
     }
     if (body[0] === "|") {
-      if (range.trim()) commands.push({ range, name: "", bang: false, arg: "" });
+      // Vim prints the line here, so it has to exist.
+      if (range.trim()) commands.push({ range, name: "print", bang: false, arg: "" });
       rest = body.slice(1);
       continue;
     }
@@ -154,7 +155,9 @@ function parseCommands(source: string): Command[] {
     } else if (name === "substitute" || name === "&" || name === "~" || name === "smagic" || name === "snomagic") {
       let i = /^\s*/.exec(arg)![0].length;
       const d = arg[i];
-      if (name !== "&" && name !== "~" && d && !/[0-9a-zA-Z"|\s]/.test(d)) {
+      if (name !== "&" && name !== "~" && d === "\\") {
+        i = Math.min(arg.length, findDelimiter(arg, i + 2, arg[i + 1], false) + 1);
+      } else if (name !== "&" && name !== "~" && d && !/[0-9a-zA-Z"|\s]/.test(d)) {
         i = findDelimiter(arg, i + 1, d, true) + 1;
         i = Math.min(arg.length, findDelimiter(arg, i, d, false) + 1);
       }
@@ -336,7 +339,9 @@ function runBlock(
       const before = ed.lines.length;
       ed.silent ||= !!command.silent;
       try {
+        ed.lateError = null;
         runCommand(ed, command);
+        if (ed.lateError) throw ed.lateError;
         const counted = ["delete", "copy", "t", "put", "read"].includes(command.name);
         if (counted && Math.abs(ed.lines.length - before) > 2) ed.message(false);
       } finally {
@@ -350,8 +355,8 @@ const isTrue = (v: VimValue) => (v instanceof VimFloat ? v.value !== 0 : toNumbe
 
 type Range = { from: number; to: number; count: number };
 
-/** Parse a line range. Lines are zero-based; -1 stands for line zero. */
-function parseRange(ed: VimEditor, text: string): Range {
+/** Parse a line range. Lines are zero-based; -1 stands for line zero. A range `alone` stops at the last line. */
+function parseRange(ed: VimEditor, text: string, alone = false): Range {
   const { s } = ed;
   const last = s.lines.length - 1;
   let i = 0;
@@ -462,6 +467,7 @@ function parseRange(ed: VimEditor, text: string): Range {
     ed.cursor = now;
     [from, to] = [to, from];
   }
+  if (alone && to! > last) from = to = last;
   if (to! > last || from! < -1) throw new VimError("E16: Invalid range");
   return { from: from!, to: to!, count: Math.min(count, 2) };
 }
@@ -579,7 +585,7 @@ function runCommand(ed: VimEditor, command: Command) {
     parseRange(ed, command.range);
     throw new VimError(`E492: Not an editor command: ${arg}`);
   }
-  let { from, to, count } = parseRange(ed, command.range);
+  let { from, to, count } = parseRange(ed, command.range, !name);
   const last = () => s.lines.length - 1;
   const wholeFile = () => {
     if (count === 0) {
@@ -934,6 +940,7 @@ function global(ed: VimEditor, arg: string, invert: boolean, from: number, to: n
   if (!pattern) ({ pattern } = s.searchState);
   if (!pattern) throw new VimError("E35: No previous regular expression");
   s.searchState = { ...s.searchState, pattern };
+  s.lastSubstitute = { replacement: null, flags: "", ...s.lastSubstitute, pattern };
   const re = compileVimRegex(pattern, ed.regexContext());
   const joined = re.multiline ? `${s.lines.join("\n")}\n` : "";
   const marked: number[] = [];
@@ -983,7 +990,15 @@ function substitute(
   let flags: string;
   const previous = s.lastSubstitute;
   const literal = name !== "&" && name !== "~" && delimiter && !/[0-9a-zA-Z"|\s]/.test(delimiter);
-  if (literal && delimiter !== "\\") {
+  if (literal && delimiter === "\\") {
+    // `\/` and `\?` reuse the search pattern, `\&` the last substitute pattern.
+    if (!"/?&".includes(arg[1] || " ")) throw new VimError("E10: \\ should be followed by /, ? or &");
+    pattern = (arg[1] === "&" ? previous?.pattern : s.searchState.pattern) ?? "";
+    if (!pattern) throw new VimError("E35: No previous regular expression");
+    const end = findDelimiter(arg, 2, arg[1], false);
+    replacement = arg.slice(2, end);
+    flags = arg.slice(end + 1);
+  } else if (literal) {
     const mid = findDelimiter(arg, 1, delimiter, true);
     pattern = arg.slice(1, mid).replaceAll(`\\${delimiter}`, delimiter);
     const end = findDelimiter(arg, mid + 1, delimiter, false);
@@ -993,9 +1008,10 @@ function substitute(
     if (!pattern) ({ pattern } = s.searchState);
     if (!pattern) throw new VimError("E35: No previous regular expression");
   } else {
-    if (!previous) throw new VimError("E35: No previous regular expression");
-    ({ pattern, replacement } = previous);
-    flags = literal ? "" : arg;
+    if (!previous || previous.replacement === null) throw new VimError("E35: No previous regular expression");
+    ({ pattern } = previous);
+    replacement = previous.replacement;
+    flags = arg;
     if (name === "~") ({ pattern } = s.searchState);
   }
   let options = "";
@@ -1020,7 +1036,7 @@ function substitute(
   const context = ed.regexContext();
   if (options.includes("i")) context.ignorecase = !(context.smartcase = false);
   if (options.includes("I")) context.ignorecase = false;
-  context.lastSubstitute = previous?.replacement;
+  context.lastSubstitute = previous?.replacement ?? undefined;
   const re = compileVimRegex(pattern, context);
   const everywhere = options.includes("g") !== s.options.gdefault;
   let ask = options.includes("c");

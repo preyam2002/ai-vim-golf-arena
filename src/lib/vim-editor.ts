@@ -379,6 +379,9 @@ export class VimEditor {
         if (!flags.includes("n")) this.cursor = flags.includes("e") ? found.last : found.start;
         return found.start.line + 1;
       },
+      lateError: (error) => {
+        this.lateError ??= error;
+      },
     };
   }
   evaluate(source: string): VimValue {
@@ -396,7 +399,7 @@ export class VimEditor {
     return {
       ignorecase: s.options.ignorecase,
       smartcase: s.options.smartcase,
-      lastSubstitute: s.lastSubstitute?.replacement,
+      lastSubstitute: s.lastSubstitute?.replacement ?? undefined,
       cursor: this.cursor,
       get visualOffsets() {
         if (!v) return null;
@@ -560,6 +563,7 @@ export class VimEditor {
       const line = Math.min(v.end.line, s.lines.length - 1);
       return { line, col: v.mode === "visual-line" ? s.lines[line].length : v.end.col };
     }
+    if (name === "{" || name === "}") return paragraph(s.lines, this.cursor.line, name === "}", 1);
     const mark = s.marks[name];
     return mark && mark.line < s.lines.length ? mark : null;
   }
@@ -769,6 +773,7 @@ export class VimEditor {
   /** How deep user functions are nested. */
   calls = 0;
   silent = false;
+  lateError: VimError | null = null;
   private messages = 0;
   private overflow = false;
 

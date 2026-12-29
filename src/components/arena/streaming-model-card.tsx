@@ -277,7 +277,7 @@ export function StreamingModelCard({
     const newSteps: ReplayStep[] = [];
     while (sim.processedIndex < effectiveInput.length) {
       const remaining = effectiveInput.slice(sim.processedIndex);
-      const keystroke = extractKeystroke(remaining);
+      const keystroke = extractKeystroke(remaining, isFinishedRef.current);
       if (!keystroke) break;
 
       sim.vimState = executeKeystroke(sim.vimState, keystroke);

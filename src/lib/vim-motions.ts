@@ -393,7 +393,8 @@ export const findUnmatched = (lines: string[], from: Pos, ch: string): Pos | nul
 /** The `%` motion without a count. */
 export function matchPair(lines: string[], from: Pos): Pos | null {
   const text = lines[from.line];
-  let col = from.col;
+  // After `$` in Visual mode the cursor is past the last character.
+  let col = Math.min(from.col, Math.max(0, text.length - 1));
   while (col < text.length && !"()[]{}".includes(text[col])) col++;
   if (col >= text.length) return null;
   const c = text[col];

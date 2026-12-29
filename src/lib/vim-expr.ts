@@ -32,6 +32,8 @@ export type VimExprHost = {
   setLines: (at: number, remove: number, insert: string[]) => void;
   setCursor: (line: number, col: number) => void;
   search: (pattern: string, flags: string) => number;
+  /** Report an error that ends the command line once the running command is done. */
+  lateError: (error: VimError) => void;
 };
 
 const isDict = (v: VimValue): v is VimDict => v instanceof Map;
@@ -1078,7 +1080,12 @@ export class VimExpression {
       case "string":
         return inspect(args[0]);
       case "eval":
-        return new VimExpression(str(0), host, this.scope).run().value;
+        {
+          const { value, rest } = new VimExpression(str(0), host, this.scope).run();
+          // Vim complains about trailing blanks as well, but uses the value.
+          if (rest || /\s$/.test(str(0))) host.lateError(new VimError(`E488: Trailing characters: ${rest}`));
+          return value;
+        }
       case "type": {
         const v = args[0];
         if (typeof v === "number") return 0;

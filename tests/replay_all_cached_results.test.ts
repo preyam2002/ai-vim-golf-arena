@@ -18,7 +18,7 @@ const expected: Record<string, string[] | undefined> = correctAnswers;
 function replay(startText: string, keystrokes: string): string {
   let state = createInitialState(startText);
   for (let at = 0; at < keystrokes.length; ) {
-    const stroke = extractKeystroke(keystrokes.slice(at));
+    const stroke = extractKeystroke(keystrokes.slice(at), true);
     if (!stroke) break;
     state = executeKeystroke(state, stroke);
     at += stroke.length;

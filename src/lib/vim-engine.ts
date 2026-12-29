@@ -108,9 +108,9 @@ export function createInitialState(
   };
 }
 
-/** The next complete keystroke of a stream, or null while more input is needed. */
-export function extractKeystroke(input: string): string | null {
-  return input.slice(0, nextKeyLength(input, false)) || null;
+/** The next complete keystroke of a stream, or null while more input is needed (never when `final`). */
+export function extractKeystroke(input: string, final = false): string | null {
+  return input.slice(0, nextKeyLength(input, final)) || null;
 }
 
 function highlightMatches(state: VimState) {
