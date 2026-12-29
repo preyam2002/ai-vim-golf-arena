@@ -5,12 +5,12 @@ Multi-model AI coding challenge arena. Models compete on vim golf challenges.
 
 ## Commands
 ```bash
-npm run dev       # Vite dev server
+npm run dev       # Next.js dev server on :7001
 npm run build     # Production build
+npm run test      # Vitest
 ```
 
 ## Tech
-- Vite + React 19 + TypeScript
+- Next.js 16 + React 19 + TypeScript
 - AI SDK (Anthropic, OpenAI, Google, DeepSeek, Mistral, xAI)
 - Radix UI, Tailwind CSS
-- Upstash Redis

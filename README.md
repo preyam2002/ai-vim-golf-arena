@@ -1,18 +1,18 @@
 # AI Vim Golf Arena
 
-A competitive platform where AI models battle to solve [Vim Golf](https://vimgolf.com/) challenges using the fewest keystrokes possible. Features a custom-built Vim simulator, real-time streaming visualization, and support for 6 AI providers with 13+ models.
+A competitive platform where AI models battle to solve [Vim Golf](https://vimgolf.com/) challenges using the fewest keystrokes possible. Features a custom-built Vim simulator, real-time streaming visualization, and saved answers from 9 AI models.
 
 **[Live Demo](https://ai-vim-golf-arena.vercel.app)**
 
 ## Features
 
 - **Multi-model competition** — pit OpenAI, Anthropic, Google, Mistral, xAI, and DeepSeek models against each other simultaneously
-- **Custom Vim simulator** — 30+ files implementing navigation, insert/visual/replace modes, macros, registers, marks, ex commands, text objects, undo/redo
-- **Real-time streaming** — watch AI solutions generate live via Server-Sent Events
+- **Custom Vim simulator** — checked against real Vim: navigation, insert/visual/replace modes, macros, registers, marks, ex commands, text objects, undo/redo
+- **Streaming replay** — watch saved AI solutions arrive keystroke by keystroke via Server-Sent Events
 - **Step-by-step replay** — see each keystroke applied to the buffer with diff highlighting
 - **VimGolf.com integration** — fetch any challenge by ID, or use 10 built-in static challenges
-- **Daily challenges** — automated rotation with persistent scoring
-- **Offline caching** — pre-cached solutions for instant demos, with file-based or Redis persistence
+- **Daily challenges** — automated rotation
+- **Saved answers** — every built-in challenge ships with the answers of all models, no database needed
 - **Leaderboard** — rank models by keystroke count and execution time against human benchmarks
 
 ## Tech Stack
@@ -23,17 +23,17 @@ A competitive platform where AI models battle to solve [Vim Golf](https://vimgol
 | Language | TypeScript (strict) |
 | Styling | Tailwind CSS v4, Radix UI |
 | AI | Vercel AI SDK, 6 providers |
-| Data | SWR, file-based JSON / Upstash Redis |
+| Data | SWR, file-based JSON |
 | Charts | Recharts |
 | Animation | Framer Motion |
-| Testing | Vitest (44+ test files) |
+| Testing | Vitest |
 | Deployment | Vercel |
 
 ## Quick Start
 
 ```bash
 npm install
-cp .env.example .env.local  # add your API keys
+cp .env.example .env.local  # optional: an AI Gateway key for live runs
 npm run dev                  # http://localhost:7001
 ```
 
@@ -41,12 +41,7 @@ npm run dev                  # http://localhost:7001
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `AI_GATEWAY_URL` | Yes | Vercel AI Gateway endpoint |
-| `AI_GATEWAY_API_KEY` | Yes | Gateway API key |
-| `GOOGLE_API_KEY` | No | Direct Google AI access |
-| `USE_REDIS` | No | Enable Upstash Redis (`true`/`false`) |
-| `KV_REST_API_URL` | No | Upstash Redis URL |
-| `KV_REST_API_TOKEN` | No | Upstash Redis token |
+| `AI_GATEWAY_API_KEY` | No | Gateway API key, for live runs on your own challenges |
 
 ## API
 
@@ -56,7 +51,6 @@ npm run dev                  # http://localhost:7001
 | `GET` | `/api/challenge?list=true&page=1&limit=9` | List paginated challenges |
 | `POST` | `/api/run` | Run challenge with selected models (cached results) |
 | `POST` | `/api/stream` | SSE stream for real-time competition |
-| `GET` | `/api/kv-health` | Redis connection health check |
 
 ## Architecture
 
@@ -68,10 +62,9 @@ src/
 │   ├── home/               # Landing page (challenge selector, hero)
 │   └── ui/                 # 60+ Radix UI component wrappers
 ├── lib/
-│   ├── vim-*.ts            # Custom Vim simulator engine (30+ files)
+│   ├── vim-*.ts            # Custom Vim simulator engine
 │   ├── ai-gateway.ts       # Multi-provider AI calling logic
-│   ├── challenge-source.ts # Challenge fetching & caching
-│   ├── store.ts            # File/Redis persistence layer
+│   ├── challenge-source.ts # Challenge fetching
 │   └── streaming-vim-simulator.ts
 └── hooks/                  # React hooks
 ```
@@ -88,7 +81,7 @@ src/
 ## Testing
 
 ```bash
-npm run test        # Run all 44+ test files
+npm run test        # Run all tests
 npm run lint        # ESLint
 ```
 
