@@ -1,391 +1,161 @@
-// Enhanced Vim Engine with comprehensive command support
-// Supports: motions, operators, text objects, visual mode, undo/redo, registers, search, marks
-
-import {
-  VimState,
-  HistoryEntry,
-  LastChange,
-  SearchState,
-  SearchMatch,
-  Mark,
-  FindChar,
-  VimOptions,
-} from "./vim-types";
-import {
-  isWordChar,
-  toggleCase,
-  incrementNumber,
-  isWhitespace,
-  findMatchingBracket,
-  findWordBoundary,
-  findChar,
-} from "./vim-utils";
-import { handleNormalModeKeystroke } from "./vim-mode-normal";
-import { handleInsertModeKeystroke } from "./vim-mode-insert";
-import { handleVisualModeKeystroke } from "./vim-mode-visual";
-import { handleCommandModeKeystroke } from "./vim-mode-command";
-import { executeExCommand, ExCommandHelpers } from "./vim-ex-commands";
-import { performSearch } from "./vim-search";
+// Vim simulator used by the arena: a state plus one keystroke gives the next state.
+import type { ExCommandHelpers } from "./vim-ex-commands";
+import { VimEditor } from "./vim-editor";
+import { nextKeyLength, parseKeys } from "./vim-keys";
+import { compileVimRegex, VimError } from "./vim-regex";
+import type { UndoNode, VimOptions, VimState } from "./vim-types";
 
 export type {
-  VimState,
-  HistoryEntry,
-  LastChange,
-  SearchState,
-  SearchMatch,
-  Mark,
   FindChar,
-};
+  LastChange,
+  Mark,
+  SearchMatch,
+  SearchState,
+  VimState,
+} from "./vim-types";
 
-const DEFAULT_VIM_OPTIONS: VimOptions = {
-  compatible: false,
-  scrolloff: 3,
+/** The options VimGolf plays with, and Vim's defaults for the rest. */
+export const DEFAULT_VIM_OPTIONS: VimOptions = {
   autoindent: true,
   showcmd: true,
-  backup: false,
   number: true,
   ruler: true,
   hlsearch: true,
-  incsearch: true,
-  showmatch: true,
   ignorecase: true,
   smartcase: true,
-  visualbell: false,
-  backspace: { indent: true, eol: true, start: true },
-  runtimepath: "$VIMRUNTIME",
-  syntax: true,
-  filetype: { detection: true, indent: true },
-  terminalReverse: "",
-  maxHistorySize: 1000,
+  gdefault: false,
+  wrapscan: true,
+  startofline: true,
+  tildeop: false,
+  expandtab: false,
+  shiftround: false,
+  joinspaces: true,
+  shiftwidth: 8,
+  tabstop: 8,
+  softtabstop: 0,
+  textwidth: 0,
+  scrolloff: 3,
+  nrformats: "bin,octal,hex",
+  matchpairs: "(:),{:},[:]",
+  virtualedit: "",
+  selection: "inclusive",
 };
-export { DEFAULT_VIM_OPTIONS };
-
-function mergeOptions(options?: Partial<VimOptions>): VimOptions {
-  if (!options) {
-    return {
-      ...DEFAULT_VIM_OPTIONS,
-      backspace: { ...DEFAULT_VIM_OPTIONS.backspace },
-      filetype: { ...DEFAULT_VIM_OPTIONS.filetype },
-    };
-  }
-
-  return {
-    ...DEFAULT_VIM_OPTIONS,
-    ...options,
-    backspace: {
-      ...DEFAULT_VIM_OPTIONS.backspace,
-      ...(options.backspace || {}),
-    },
-    filetype: {
-      ...DEFAULT_VIM_OPTIONS.filetype,
-      ...(options.filetype || {}),
-    },
-  };
-}
 
 export function createInitialState(
   text: string,
   options?: Partial<VimOptions>
 ): VimState {
-  // Split into lines, but handle trailing newline like vim does:
-  // "line1\nline2\n" should be 2 lines, not 3 (trailing newline is terminator, not new line)
-  let lines = text.split("\n");
-  if (
-    lines.length > 1 &&
-    lines[lines.length - 1] === "" &&
-    text.endsWith("\n")
-  ) {
-    lines = lines.slice(0, -1);
+  // A trailing newline ends the last line, it does not start another one.
+  let lines = text.replace(/\n$/, "").split("\n");
+  // Like Vim, take CR-LF line ends as the file format, not as text.
+  if (lines.every((line) => line.endsWith("\r"))) {
+    lines = lines.map((line) => line.slice(0, -1));
   }
-  const mergedOptions = mergeOptions(options);
+  const root: UndoNode = {
+    seq: 0,
+    parent: null,
+    lines,
+    before: { line: 0, col: 0 },
+    top: 0,
+    redo: null,
+  };
+  // Vim opens a file on the first non-blank character.
+  const cursorCol = /\S/.test(lines[0]) ? lines[0].search(/\S/) : Math.max(0, lines[0].length - 1);
+  const tabstop = options?.tabstop ?? DEFAULT_VIM_OPTIONS.tabstop;
+  let curswant = 0;
+  for (const c of lines[0].slice(0, cursorCol)) curswant += c === "\t" ? tabstop - (curswant % tabstop) : 1;
   return {
-    lines: lines.length > 0 ? lines : [""],
+    lines: [...lines],
     cursorLine: 0,
-    cursorCol: 0,
+    cursorCol,
     mode: "normal",
-    pendingOperator: null,
-    registers: { '"': "" }, // default register
-    registerMetadata: { '"': { isLinewise: false } },
-    undoStack: [],
-    redoStack: [],
-    lastChange: null,
-    globalHistory: [
-      {
-        lines: lines.length > 0 ? lines : [""],
-        cursorLine: 0,
-        cursorCol: 0,
-        timestamp: Date.now(),
-      },
-    ],
-    globalHistoryIndex: 0,
-    searchState: {
-      pattern: "",
-      direction: "forward",
-      lastMatches: [],
-      currentMatchIndex: -1,
-      allowWrap: true,
-    },
-    marks: {},
-    visualStart: null,
-    countBuffer: "",
-    lastFindChar: null,
-    activeRegister: null,
-    recordingMacro: null,
-    macroBuffer: "",
-    lastMacroRegister: null,
-    commandBuffer: [],
-    pendingDigraph: null,
-    lineAtCursorEntry: null,
-    visualBlock: null,
-    visualBlockRagged: false,
-    visualBlockWaitingInsert: false,
-    visualBlockImplicitInsert: false,
-    visualBlockInsertBuffer: "",
-    visualBlockInsertStart: null,
-    visualBlockInsertEnd: null,
-    insertRepeatCount: 1,
-    insertRepeatKeys: [],
+    options: { ...DEFAULT_VIM_OPTIONS, ...options },
     commandLine: null,
-    pendingMotion: null,
-    lastVisualSelection: null,
-    options: mergedOptions,
+    commandBuffer: [],
+    pendingKeys: [],
+    pendingOperator: null,
+    registers: {},
+    registerMetadata: {},
+    recordingMacro: null,
+    recordedKeys: [],
+    lastMacroRegister: null,
+    searchState: { pattern: "", direction: "forward", offset: "", lastMatches: [] },
+    lastFindChar: null,
+    lastSubstitute: null,
+    lastExCommand: null,
+    lastChange: null,
+    lastInsertKeys: [],
+    insert: null,
+    marks: { "'": { line: 0, col: cursorCol }, "[": { line: 0, col: 0 }, "]": { line: lines.length - 1, col: 0 } },
+    jumps: [{ line: 0, col: cursorCol }],
+    jumpIndex: 1,
+    changes: [],
+    changeIndex: 0,
+    visualStart: null,
+    lastVisual: null,
+    lastVisualSize: null,
+    curswant,
+    topLine: 0,
+    undoHead: root,
+    undoList: [root],
+    changeTop: null,
+    undoCursor: null,
+    lineUndo: null,
+    variables: {},
   };
 }
 
-export function extractKeystroke(input: string, mode: string): string | null {
-  if (input.length === 0) return null;
-
-  if (input[0] === "<") {
-    const endIdx = input.indexOf(">");
-    if (endIdx === -1) return null;
-
-    const content = input.slice(1, endIdx);
-    // Heuristic: If content contains <, =, or | (and not "Bar"), it's likely not a special key
-    if (
-      content.includes("<") ||
-      content.includes("=") ||
-      (content.includes("|") && content !== "Bar")
-    ) {
-      return "<";
-    }
-
-    return input.slice(0, endIdx + 1);
-  }
-
-  return input[0];
+/** The next complete keystroke of a stream, or null while more input is needed. */
+export function extractKeystroke(input: string): string | null {
+  return input.slice(0, nextKeyLength(input, false)) || null;
 }
 
-export function executeKeystrokeInternal(
-  state: VimState,
-  keystroke: string,
-  helpers?: ExCommandHelpers
-): VimState {
-  // Manual clone to avoid deep cloning extensive history arrays (OOM fix)
-  let newState: VimState = {
-    ...state,
-    lines: [...state.lines],
-    registers: { ...state.registers },
-    registerMetadata: { ...state.registerMetadata },
-    undoStack: [...state.undoStack],
-    redoStack: [...state.redoStack],
-    undoRoot: state.undoRoot, // Tree structure is shared/persistent
-    undoHead: state.undoHead,
-    undoList: state.undoList ? [...state.undoList] : undefined,
-    lastChange: state.lastChange
-      ? { ...state.lastChange, keys: [...state.lastChange.keys] }
-      : null,
-    searchState: {
-      ...state.searchState,
-      lastMatches: [...state.searchState.lastMatches],
-    },
-    marks: { ...state.marks },
-    visualStart: state.visualStart ? { ...state.visualStart } : null,
-    lastFindChar: state.lastFindChar ? { ...state.lastFindChar } : null,
-    commandBuffer: [...state.commandBuffer],
-    lineAtCursorEntry: state.lineAtCursorEntry
-      ? { ...state.lineAtCursorEntry }
-      : null,
-    visualBlock: state.visualBlock ? { ...state.visualBlock } : null,
-    insertRepeatKeys: [...state.insertRepeatKeys],
-    globalHistory: [...state.globalHistory],
-    lastVisualSelection: state.lastVisualSelection
-      ? { ...state.lastVisualSelection }
-      : null,
-    options: {
-      ...state.options,
-      backspace: { ...state.options.backspace },
-      filetype: { ...state.options.filetype },
-    },
-  };
-  const MAX_TEXT_CHARS = 2_000_000;
-  const ensureReasonableSize = () => {
-    // Guard against runaway substitutions/globals that explode buffer size.
-    let total = 0;
-    for (const line of newState.lines) {
-      total += line.length + 1; // include newline
-      if (total > MAX_TEXT_CHARS) break;
-    }
-    if (total > MAX_TEXT_CHARS) {
-      throw new Error(
-        `[VimEngine] Aborting: text exceeded ${MAX_TEXT_CHARS} characters`
-      );
-    }
-  };
-  newState.commandBuffer.push(keystroke);
-
-  // Record macros if active
-  if (newState.recordingMacro) {
-    if (keystroke === "q") {
-      // Stop recording and save macro
-      newState.registers[newState.recordingMacro] = newState.macroBuffer;
-      newState.registerMetadata[newState.recordingMacro] = {
-        isLinewise: false,
-      };
-      newState.macroBuffer = "";
-      newState.recordingMacro = null;
-      return newState;
-    } else {
-      newState.macroBuffer += keystroke;
-    }
-  }
-
-  // Handle Ex Commands (e.g. :%s/...<CR>) - but only when NOT in insert/replace mode
-  // In insert mode, a colon is just a character to be inserted
-  if (
-    keystroke.startsWith(":") &&
-    keystroke.endsWith("<CR>") &&
-    newState.mode !== "insert" &&
-    newState.mode !== "replace"
-  ) {
-    const nextState = executeExCommand(newState, keystroke, {
-      executeKeystroke,
-      tokenizeKeystrokes,
-      ...(helpers || {}),
-    });
-    ensureReasonableSize();
-    return nextState;
-  }
-
-  // Handle Search Commands (e.g. /pattern<CR>) passed as a single token
-  if (
-    (keystroke.startsWith("/") || keystroke.startsWith("?")) &&
-    keystroke.endsWith("<CR>")
-  ) {
-    if (newState.commandLine !== null) {
-      newState.commandLine = null;
-      newState.mode = "normal";
-    }
-
-    const pattern = keystroke.slice(1, -4); // Remove / and <CR>
-    const direction = keystroke.startsWith("/") ? "forward" : "backward";
-
-    newState.searchState.pattern = pattern;
-    newState.searchState.direction = direction;
-    newState.searchState.allowWrap = true;
-
-    // In vim, forward search `/pattern` finds the next match AFTER cursor
-    // position, skipping any match at the current cursor.
-    const searchStartCol =
-      direction === "forward" ? newState.cursorCol : newState.cursorCol + 1;
-
-    let matches = performSearch(
-      newState.lines,
-      pattern,
-      newState.cursorLine,
-      searchStartCol,
-      direction,
-      newState.options
-    );
-
-    if (matches.length === 0) {
-      const wrapLine = direction === "forward" ? -1 : newState.lines.length;
-      const wrapCol = direction === "forward" ? -1 : Number.MAX_SAFE_INTEGER;
-      matches = performSearch(
-        newState.lines,
-        pattern,
-        wrapLine,
-        wrapCol,
-        direction,
-        newState.options
-      );
-    }
-
-    if (matches.length > 0) {
-      newState.cursorLine = matches[0].line;
-      newState.cursorCol = matches[0].col;
-      newState.searchState.lastMatches = matches;
-      newState.searchState.currentMatchIndex = 0;
-    } else {
-      newState.searchState.lastMatches = [];
-      newState.searchState.currentMatchIndex = -1;
-    }
-
-    return newState;
-  }
-
-  // In insert/replace modes, treat multi-char tokens (that aren't special keys)
-  // as individual typed characters to avoid misinterpreting bundled motion tokens.
-  // But we need to preserve special key sequences like <Esc>, <CR>, etc.
-  if (
-    (newState.mode === "insert" || newState.mode === "replace") &&
-    keystroke.length > 1 &&
-    !keystroke.startsWith("<")
-  ) {
-    let tempState = newState;
-    let i = 0;
-    while (i < keystroke.length) {
-      if (keystroke[i] === "<") {
-        // Preserve special key sequences like <Esc>, <CR>, etc.
-        const end = keystroke.indexOf(">", i);
-        if (end !== -1) {
-          tempState = executeKeystroke(
-            tempState,
-            keystroke.slice(i, end + 1),
-            helpers
-          );
-          i = end + 1;
-          continue;
+function highlightMatches(state: VimState) {
+  const { pattern } = state.searchState;
+  const lastMatches: VimState["searchState"]["lastMatches"] = [];
+  if (pattern) {
+    try {
+      const re = compileVimRegex(pattern, state.options);
+      state.lines.forEach((text, line) => {
+        for (let from = 0; from <= text.length && lastMatches.length < 5000; ) {
+          const m = re.exec(text, from);
+          if (!m) break;
+          lastMatches.push({ line, col: m.start, length: m.end - m.start });
+          from = Math.max(m.end, m.start + 1);
         }
-      }
-      tempState = executeKeystroke(tempState, keystroke[i], helpers);
-      i++;
+      });
+    } catch (e) {
+      if (!(e instanceof VimError)) throw e;
     }
-    return tempState;
   }
-
-  switch (newState.mode) {
-    case "normal":
-      newState = handleNormalModeKeystroke(newState, keystroke);
-      ensureReasonableSize();
-      return newState;
-    case "insert":
-    case "replace":
-      newState = handleInsertModeKeystroke(newState, keystroke);
-      ensureReasonableSize();
-      return newState;
-    case "visual":
-    case "visual-line":
-    case "visual-block":
-      newState = handleVisualModeKeystroke(newState, keystroke);
-      ensureReasonableSize();
-      return newState;
-    case "commandline":
-      newState = handleCommandModeKeystroke(newState, keystroke);
-      ensureReasonableSize();
-      return newState;
-    default:
-      console.warn(`Unknown mode: ${newState.mode}`);
-      ensureReasonableSize();
-      return newState;
-  }
+  state.searchState = { ...state.searchState, lastMatches };
 }
 
+/** Run one keystroke, or several at once such as `:s/a/b/<CR>`. */
 export function executeKeystroke(
   state: VimState,
   keystroke: string,
   helpers?: ExCommandHelpers
 ): VimState {
-  return executeKeystrokeInternal(state, keystroke, helpers);
+  // The editor replaces nested values instead of changing them, except these.
+  const next: VimState = {
+    ...state,
+    lines: [...state.lines],
+    registers: { ...state.registers },
+    registerMetadata: { ...state.registerMetadata },
+    marks: { ...state.marks },
+    variables: { ...state.variables },
+    commandBuffer: [...state.commandBuffer, keystroke].slice(-200),
+  };
+  const editor = new VimEditor(next, helpers?.runShellCommand);
+  for (const key of parseKeys(keystroke)) editor.typeKey(key);
+  // Typing text leaves the highlighting alone until Insert mode ends.
+  const { pattern, lastMatches } = next.searchState;
+  const typing = next.mode === "insert" || next.commandLine !== null;
+  if (!typing && (pattern !== state.searchState.pattern || lastMatches.length)) {
+    highlightMatches(next);
+  }
+  return next;
 }
 
 export function tokenizeKeystrokes(
@@ -416,12 +186,6 @@ export function tokenizeKeystrokes(
       }
     }
 
-    if (keystrokes[i] === "$") {
-      tokens.push("$");
-      i += 1;
-      continue;
-    }
-
     // Combine find/till motions with their target character (f,F,t,T),
     // but avoid swallowing special-key sequences like <Esc>.
     if (
@@ -434,17 +198,9 @@ export function tokenizeKeystrokes(
       continue;
     }
 
-    if (keystrokes[i] === "<") {
-      const end = keystrokes.indexOf(">", i);
-      if (end !== -1) {
-        tokens.push(keystrokes.slice(i, end + 1));
-        i = end + 1;
-        continue;
-      }
-    }
-
-    tokens.push(keystrokes[i]);
-    i++;
+    const length = nextKeyLength(keystrokes.slice(i, i + 16), true);
+    tokens.push(keystrokes.slice(i, i + length));
+    i += length;
   }
 
   return tokens;
@@ -471,19 +227,5 @@ export function normalizeText(text: string): string {
 }
 
 export function countKeystrokes(keystrokes: string): number {
-  let count = 0;
-  let i = 0;
-  while (i < keystrokes.length) {
-    if (keystrokes[i] === "<") {
-      const end = keystrokes.indexOf(">", i);
-      if (end !== -1) {
-        count++;
-        i = end + 1;
-        continue;
-      }
-    }
-    count++;
-    i++;
-  }
-  return count;
+  return parseKeys(keystrokes).length;
 }

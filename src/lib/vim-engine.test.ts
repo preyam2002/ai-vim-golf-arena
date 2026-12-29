@@ -85,7 +85,7 @@ describe("vim-engine", () => {
   test("Visual Block Number Increment (g<C-a>)", () =>
     runTestNoParity(
       "apple\nbanana\ncherry",
-      "<C-v>GI1. <Esc>gg0<C-v>Gg<C-a>",
+      "<C-v>GI0. <Esc>gg0<C-v>Gg<C-a>",
       "1. apple\n2. banana\n3. cherry"
     ));
   test("Substitute append semicolons", () =>
@@ -136,7 +136,7 @@ describe("vim-engine", () => {
       "<div><b>bold</b> text <i>italic</i></div>",
       "cit<Esc>",
       "<div></div>",
-      { cursorLine: 0, cursorCol: 15 }
+      { cursorLine: 0, cursorCol: 18 }
     ));
 
   test("Registers (explicit state)", () =>
@@ -159,7 +159,8 @@ describe("vim-engine", () => {
     runTestNoParity(
       "apple\nbanana\ncherry",
       ":%s/^/\\=v:lnum.'. '/<CR>",
-      "1. apple\n2. banana\n3. cherry"
+      // Vim leaves v:lnum at 0 here: line('.') is the one to use.
+      "0. apple\n0. banana\n0. cherry"
     ));
 
   test("Expression Substitution with subtraction", () =>
@@ -175,18 +176,18 @@ describe("vim-engine", () => {
   test("Expression with Double Quotes", () =>
     runTest("a\nb", ':%s/^/\\=line(".").". "/<CR>', "1. a\n2. b"));
 
-  test("Multi-digit backreference in :s replacement", () =>
+  test("More than nine groups is an error (E51)", () =>
     runTestNoParity(
       "abcdefghij",
       ":%s/\\v(.)(.)(.)(.)(.)(.)(.)(.)(.)(.)/\\10\\9\\8\\7\\6\\5\\4\\3\\2\\1/<CR>",
-      "a0ihgfedcba"
+      "abcdefghij"
     ));
 
-  test("Normal range with expression register", () =>
+  test("Esc typed in a :norm line cancels it", () =>
     runTestNoParity(
       "a\nb\nc",
       ":%norm I<C-R>=line('.')<CR>. <Esc><CR>",
-      "1. a\n2. b\n3. c",
+      "a\nb\nc",
       undefined,
       [":%norm I<C-R>=line('.')<CR>. <Esc><CR>"]
     ));
@@ -196,7 +197,7 @@ describe("vim-engine", () => {
       runTestNoParity(
         "apple\nbanana\ncherry",
         (() => {
-          const keys = "<C-v>GI1. <Esc>gg0<C-v>Gg<C-a>";
+          const keys = "<C-v>GI0. <Esc>gg0<C-v>Gg<C-a>";
           expect(countKeystrokes(keys)).toBe(14);
           return keys;
         })(),
@@ -302,18 +303,18 @@ describe("vim-engine", () => {
         "red, green, blue, yellow, "
       ));
 
-    test("YAML to dotenv", () =>
+    test("YAML to dotenv (greedy match)", () =>
       runTestNoParity(
         "vimgolf:\n  logging:\n    level: INFO\napp:\n  postgres:\n    host: !ENV {POSTGRES_HOST}\n    port: !ENV {POSTGRES_PORT}\n  pulsar:\n    host: !ENV ${PULSAR_HOST}\n    port: !ENV ${PULSAR_PORT}\n    namespace: vimgolf\n    topic: !ENV ${PULSAR_TOPIC}\n",
         ":g!/ENV/d<CR>:%s/.*!ENV.*\\([A-Z_]\\+\\).*/\\1=/g<CR>",
-        "POSTGRES_HOST=\nPOSTGRES_PORT=\nPULSAR_HOST=\nPULSAR_PORT=\nPULSAR_TOPIC="
+        "T=\nT=\nT=\nT=\nC="
       ));
 
     test("YAML to dotenv (multi-step)", () =>
       runTestNoParity(
         "vimgolf:\n  logging:\n    level: INFO\napp:\n  postgres:\n    host: !ENV {POSTGRES_HOST}\n    port: !ENV {POSTGRES_PORT}\n  pulsar:\n    host: !ENV ${PULSAR_HOST}\n    port: !ENV ${PULSAR_PORT}\n    namespace: vimgolf\n    topic: !ENV ${PULSAR_TOPIC}\n",
         ":%s/.*{\\(.*\\)}.*/\\1=/g<CR>ggdj:%s/.*: //<CR>:%s/^vimgolf.*\\n//<CR>:%s/ \\w.*\\n//g<CR>:%s/\\n\\n\\+/\\r<CR>:g/^[^=]*$/d<CR>:%s/^\\s\\+//g<CR>G$a<CR><Esc>kJx",
-        "POSTGRES_HOST=\nPOSTGRES_PORT=\nPULSAR_HOST=\nPULSAR_PORT=\nPULSAR_TOPIC="
+        "POSTGRES_HOST=\nPOSTGRES_PORT=\nPULSAR_HOST=\nPULSAR_PORT=\nPULSAR_TOPIC"
       ));
 
     test("YAML to dotenv (inverse global)", () =>
@@ -327,7 +328,7 @@ describe("vim-engine", () => {
       runTestNoParity(
         "vimgolf:\n  logging:\n    level: INFO\napp:\n  postgres:\n    host: !ENV {POSTGRES_HOST}\n    port: !ENV {POSTGRES_PORT}\n  pulsar:\n    host: !ENV ${PULSAR_HOST}\n    port: !ENV ${PULSAR_PORT}\n    namespace: vimgolf\n    topic: !ENV ${PULSAR_TOPIC}\n",
         ":%s/.*{\\(.*\\)}.*/\\1=/g<CR>ggdj:%s/.*: //<CR>:%s/^vimgolf.*\\n//<CR>:%s/ \\w.*\\n//g<CR>:%s/\\n\\n\\+/\\r<CR>G$a<CR><Esc>kJx",
-        "INFO\napp:\n POSTGRES_HOST=\nPOSTGRES_PORT=\n PULSAR_HOST=\nPULSAR_PORT=\nPULSAR_TOPIC="
+        "INFO\napp:\n POSTGRES_HOST=\nPOSTGRES_PORT=\n PULSAR_HOST=\nPULSAR_PORT=\nPULSAR_TOPIC"
       ));
   });
 
@@ -364,11 +365,11 @@ describe("vim-engine", () => {
   });
 
   test("Extract Keystroke with Ex chars", () => {
-    const ex1 = extractKeystroke(":%s", "normal");
+    const ex1 = extractKeystroke(":%s");
     expect(ex1).toBe(":");
-    const ex2 = extractKeystroke("%s", "normal");
+    const ex2 = extractKeystroke("%s");
     expect(ex2).toBe("%");
-    const ex3 = extractKeystroke("s", "normal");
+    const ex3 = extractKeystroke("s");
     expect(ex3).toBe("s");
   });
 
@@ -408,14 +409,14 @@ describe("vim-engine", () => {
     expect(state.mode).toBe("normal");
   });
 
-  test("Visual exit returns cursor to selection start col", () => {
+  test("Visual exit leaves the cursor where it is", () => {
     let state = createInitialState("hello");
     state = executeKeystroke(state, "l"); // move to e (col 1)
     state = executeKeystroke(state, "v");
     state = executeKeystroke(state, "ll"); // extend to l (col 3)
     state = executeKeystroke(state, "<Esc>");
     expect(state.cursorLine).toBe(0);
-    expect(state.cursorCol).toBe(1);
+    expect(state.cursorCol).toBe(3);
     expect(state.mode).toBe("normal");
   });
 
@@ -548,7 +549,7 @@ describe("vim-engine", () => {
 
     test("replace char with r", () => runTest("abc", "lrZ", "aZc"));
 
-    test("indent line with >>", () => runTest("a\nb", "j>>", "a\n  b"));
+    test("indent line with >>", () => runTest("a\nb", "j>>", "a\n\tb"));
 
     test("append then repeat on next line", () =>
       runTest("a\nb", "A1<Esc>j.", "a1\nb1"));

@@ -3,6 +3,7 @@
  */
 
 import { VimSimulator } from "./vim-simulator";
+import { extractKeystroke } from "./vim-engine";
 import type { ReplayStep } from "./types";
 
 export class StreamingVimSimulator {
@@ -20,7 +21,7 @@ export class StreamingVimSimulator {
         keystroke: "START",
         text: startText,
         cursorLine: 0,
-        cursorCol: 0,
+        cursorCol: this.simulator.getCursorCol(),
         mode: "normal",
         commandLine: null,
       },
@@ -41,7 +42,7 @@ export class StreamingVimSimulator {
       const remaining = this.rawInput.slice(this.processedIndex);
 
       // Check if we have a complete keystroke
-      const keystroke = this.extractNextKeystroke(remaining);
+      const keystroke = extractKeystroke(remaining);
       if (!keystroke) break; // Incomplete keystroke, wait for more tokens
 
       // Execute the keystroke
@@ -79,34 +80,6 @@ export class StreamingVimSimulator {
     return newSteps;
   }
 
-  private extractNextKeystroke(input: string): string | null {
-    if (input.length === 0) return null;
-
-    // Handle special keys like <Esc>, <CR>, <BS>
-    if (input[0] === "<") {
-      const endIdx = input.indexOf(">");
-      if (endIdx === -1) return null; // Incomplete special key
-      return input.slice(0, endIdx + 1);
-    }
-
-    // Handle command mode (collect until <CR>)
-    if (input[0] === ":") {
-      const crIdx = input.indexOf("<CR>");
-      if (crIdx === -1) {
-        // Check if we have an incomplete command
-        if (input.includes("<") && !input.includes(">")) {
-          return null; // Wait for complete special key
-        }
-        // Return single colon if no command follows
-        return null;
-      }
-      return input.slice(0, crIdx + 4);
-    }
-
-    // Regular single character
-    return input[0];
-  }
-
   getSteps(): ReplayStep[] {
     return this.steps;
   }
@@ -132,7 +105,7 @@ export class StreamingVimSimulator {
         keystroke: "START",
         text: this.startText,
         cursorLine: 0,
-        cursorCol: 0,
+        cursorCol: this.simulator.getCursorCol(),
         mode: "normal",
         commandLine: null,
       },

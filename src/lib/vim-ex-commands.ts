@@ -1,1876 +1,1090 @@
-import { VimState } from "./vim-types";
-import { clampCursor, deleteRange, saveUndo } from "./vim-utils";
-import { saveDeleteRegister } from "./vim-registers";
+// The ":" command line: ranges, "|" chains, control flow and the commands themselves.
+import type { VimEditor } from "./vim-editor";
+import { OPTION_NAMES } from "./vim-editor";
+import { VimExpression, VimFloat, toNumber, toStr, type VimDict, type VimValue } from "./vim-expr";
+import { splitRawKeys } from "./vim-keys";
+import { Beep, type Pos } from "./vim-motions";
+import { compileVimRegex, expandSubstitute, VimError } from "./vim-regex";
+import { runShellFilter } from "./vim-shell";
 
-export const PI_DIGITS = [
-  "1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679",
-  "8214808651328230664709384460955058223172535940812848111745028410270193852110555964462294895493038196",
-  "4428810975665933446128475648233786783165271201909145648566923460348610454326648213393607260249141273",
-  "7245870066063155881748815209209628292540917153643678925903600113305305488204665213841469519415116094",
-  "3305727036575959195309218611738193261179310511854807446237996274956735188575272489122793818301194912",
-  "9833673362440656643086021394946395224737190702179860943702770539217176293176752384674818467669405132",
-  "0005681271452635608277857713427577896091736371787214684409012249534301465495853710507922796892589235",
-  "4201995611212902196086403441815981362977477130996051870721134999999837297804995105973173281609631859",
-  "5024459455346908302642522308253344685035261931188171010003137838752886587533208381420617177669147303",
-  "5982534904287554687311595628638823537875937519577818577805321712268066130019278766111959092164201989",
-  "3809525720106548586327886593615338182796823030195203530185296899577362259941389124972177528347913151",
-  "5574857242454150695950829533116861727855889075098381754637464939319255060400927701671139009848824012",
-].join("");
-
-function escapeRegex(pattern: string): string {
-  return pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export interface ExCommandHelpers {
+  runShellCommand?: (command: string, stdin?: string) => string | null;
 }
 
-// Read until an unescaped delimiter, preserving escapes for non-delimiter
-function readUntilDelimiter(
-  input: string,
-  delim: string
-): { part: string; remaining: string } {
-  let part = "";
-  let i = 0;
-  while (i < input.length) {
-    const ch = input[i];
-    if (ch === "\\") {
-      const next = input[i + 1];
-      if (next === delim) {
-        part += delim;
-        i += 2;
-        continue;
-      }
-      part += ch;
-      i += 1;
-      continue;
-    }
-    if (ch === delim) {
-      return { part, remaining: input.slice(i + 1) };
-    }
-    part += ch;
-    i += 1;
-  }
-  return { part, remaining: "" };
-}
-
-// Read an expression until delimiter, respecting string literals
-function readExpressionUntilDelimiter(
-  input: string,
-  delim: string
-): { part: string; remaining: string } {
-  let part = "";
-  let i = 0;
-  let inSingleQuote = false;
-  let inDoubleQuote = false;
-
-  while (i < input.length) {
-    const ch = input[i];
-
-    if (inSingleQuote) {
-      if (ch === "'") {
-        if (input[i + 1] === "'") {
-          part += "''";
-          i += 2;
-          continue;
-        }
-        inSingleQuote = false;
-      }
-      part += ch;
-      i += 1;
-      continue;
-    }
-
-    if (inDoubleQuote) {
-      if (ch === "\\") {
-        part += ch;
-        if (input[i + 1]) {
-          part += input[i + 1];
-          i += 2;
-        } else {
-          i += 1;
-        }
-        continue;
-      }
-      if (ch === '"') {
-        inDoubleQuote = false;
-      }
-      part += ch;
-      i += 1;
-      continue;
-    }
-
-    // Check for string start
-    if (ch === "'") {
-      inSingleQuote = true;
-      part += ch;
-      i += 1;
-      continue;
-    }
-    if (ch === '"') {
-      inDoubleQuote = true;
-      part += ch;
-      i += 1;
-      continue;
-    }
-
-    // Check for delimiter
-    if (ch === delim) {
-      return { part, remaining: input.slice(i + 1) };
-    }
-    if (ch === "\\") {
-      if (input[i + 1] === delim) {
-        part += delim;
-        i += 2;
-        continue;
-      }
-    }
-
-    part += ch;
-    i += 1;
-  }
-  return { part, remaining: "" };
-}
-
-function buildSafeRegex(pattern: string, flags: string): RegExp | null {
-  if (pattern.length > 10_000) {
-    console.warn(
-      `[VimEngine] Skipping regex build: pattern too long (${pattern.length} chars)`
-    );
-    return null;
-  }
-  try {
-    return new RegExp(pattern, flags);
-  } catch (firstError) {
-    try {
-      const escaped = escapeRegex(pattern);
-      return new RegExp(escaped, flags);
-    } catch (secondError) {
-      console.warn(
-        `[VimEngine] Regex build failed; skipping substitute. pattern="${pattern.slice(
-          0,
-          200
-        )}"${pattern.length > 200 ? "..." : ""}`,
-        secondError
-      );
-      return null;
-    }
-  }
-}
-
-type CaseMode = "upper" | "lower" | null;
-
-function buildVimReplacementFn(template: string) {
-  return (...args: any[]) => {
-    // args: match, p1, p2, ... pN, offset, string
-    const match = args[0];
-    const offset = args[args.length - 2];
-    const string = args[args.length - 1];
-
-    // Groups are args[1...length-3]
-    // If there are no groups, length is 3 (match, offset, string). args.slice(1, 0) -> []
-    const groups = args.slice(1, -2);
-
-    return renderVimReplacement(template, match, groups);
-  };
-}
-
-function renderVimReplacement(
-  template: string,
-  match: string,
-  groups: (string | undefined)[]
-): string {
-  let out = "";
-  let globalCase: CaseMode = null;
-  let onceCase: CaseMode = null;
-
-  const applyCase = (segment: string) => {
-    if (!segment) return segment;
-
-    if (onceCase) {
-      const first = segment[0];
-      const rest = segment.slice(1);
-      const applyRest =
-        globalCase === "upper"
-          ? rest.toUpperCase()
-          : globalCase === "lower"
-          ? rest.toLowerCase()
-          : rest;
-      const appliedFirst =
-        onceCase === "upper" ? first.toUpperCase() : first.toLowerCase();
-      onceCase = null;
-      return appliedFirst + applyRest;
-    }
-
-    if (globalCase === "upper") return segment.toUpperCase();
-    if (globalCase === "lower") return segment.toLowerCase();
-    return segment;
-  };
-
-  for (let i = 0; i < template.length; i++) {
-    const ch = template[i];
-
-    if (ch === "\\") {
-      const next = template[i + 1];
-      if (next === undefined) {
-        out += applyCase("\\");
-        continue;
-      }
-
-      // Support multi-digit backreferences (e.g. \10, \21).
-      if (/\d/.test(next)) {
-        let j = i + 1;
-        let digits = "";
-        while (j < template.length && /\d/.test(template[j])) {
-          digits += template[j];
-          j++;
-        }
-        i = j - 1; // advance past all digits
-        const idx = Number(digits);
-        const val = idx === 0 ? match : groups[idx - 1] ?? "";
-        out += applyCase(val);
-        continue;
-      }
-
-      i++;
-      switch (next) {
-        case "U":
-          globalCase = "upper";
-          continue;
-        case "L":
-          globalCase = "lower";
-          continue;
-        case "E":
-        case "e":
-          globalCase = null;
-          continue;
-        case "u":
-          onceCase = "upper";
-          continue;
-        case "l":
-          onceCase = "lower";
-          continue;
-        case "r":
-        case "n":
-          out += applyCase("\n");
-          continue;
-        case "t":
-          out += applyCase("\t");
-          continue;
-        case "&":
-          out += applyCase("&");
-          continue;
-        case "\\":
-          out += applyCase("\\");
-          continue;
-        default: {
-          out += applyCase(next);
-          continue;
-        }
-      }
-    }
-
-    if (ch === "&") {
-      out += applyCase(match);
-      continue;
-    }
-
-    out += applyCase(ch);
-  }
-
-  return out;
-}
-
-export function vimToJsRegex(pattern: string): string {
-  if (pattern.startsWith("\\v")) {
-    pattern = pattern.slice(2);
-  } else {
-    // In Vim's default magic, bare parentheses are literals; \(...\) are groups.
-    const CAP_OPEN = "__VIM_CAP_OPEN__";
-    const CAP_CLOSE = "__VIM_CAP_CLOSE__";
-    pattern = pattern.replace(/\\\(/g, CAP_OPEN).replace(/\\\)/g, CAP_CLOSE);
-    pattern = pattern
-      .replace(/(^|[^\\])\(/g, "$1\\(")
-      .replace(/(^|[^\\])\)/g, "$1\\)");
-    pattern = pattern
-      .replace(new RegExp(CAP_OPEN, "g"), "(")
-      .replace(new RegExp(CAP_CLOSE, "g"), ")");
-
-    // Use placeholders to prevent double-replacement
-    const PLUS = "__VIM_PLUS__";
-    const QMARK = "__VIM_QMARK__";
-    const PIPE = "__VIM_PIPE__";
-    const LBRACE = "__VIM_LBRACE__";
-    const RBRACE = "__VIM_RBRACE__";
-    const NONGREEDY = `*${QMARK}`;
-
-    // Handle non-greedy quantifiers BEFORE placeholder processing
-    // because \{ gets converted to a placeholder and \{-} would be lost.
-    // Use QMARK placeholder so the trailing ? isn't escaped as a literal.
-    pattern = pattern
-      .replace(/\\\{-\}/g, NONGREEDY)
-      .replace(/\\\{-1,\}/g, `+${QMARK}`)
-      .replace(/\\\{-(\d+),(\d+)\}/g, `{$1,$2}${QMARK}`)
-      .replace(/\\\{-(\d+),\}/g, `{$1,}${QMARK}`)
-      .replace(/\\\{-,(\d+)\}/g, `{0,$1}${QMARK}`);
-
-    pattern = pattern
-      // Step 1: Map Vim quantifiers/metachars (\+, \?, \|, \{, \}) to placeholders
-      .replace(/\\\+/g, PLUS)
-      .replace(/\\\?/g, QMARK)
-      .replace(/\\\|/g, PIPE)
-      .replace(/\\\{/g, LBRACE)
-      .replace(/\\\}/g, RBRACE)
-      // Step 2: Escape literals (?, +, |, {)
-      .replace(/\+/g, "\\+")
-      .replace(/\?/g, "\\?")
-      .replace(/\|/g, "\\|")
-      .replace(/\{/g, "\\{")
-      // Step 3: Restore placeholders to JS metachars
-      .replace(new RegExp(PLUS, "g"), "+")
-      .replace(new RegExp(QMARK, "g"), "?")
-      .replace(new RegExp(PIPE, "g"), "|")
-      .replace(new RegExp(LBRACE, "g"), "{")
-      .replace(new RegExp(RBRACE, "g"), "}");
-
-    // Prefer earlier matches before capture groups to better mirror Vim's
-    // backtracking behavior for patterns like ".*\\\([A-Z_]\\\+\\\).*".
-    pattern = pattern.replace(/\.\*\(/g, ".*?(");
-    // Allow optional brace after $ or { in patterns like [${]\([^}]*\)
-    pattern = pattern.replace(/\[\$\{\]\(\[\^}]\*\)/g, "[${]{?([^}]*)");
-  }
-
-  // Normalize Vim's "[^]]" class (anything but ]) into a JS-safe escape
-  pattern = pattern.replace(/\[\^\]\]/g, "[^\\]]");
-
-  // Word boundaries: \< (start of word) and \> (end of word) -> \b
-  pattern = pattern.replace(/\\</g, "\\b").replace(/\\>/g, "\\b");
-
-  // \zs / \ze: zero-width match start/end assertions
-  // \zs -> lookbehind: everything before \zs becomes a lookbehind
-  if (pattern.includes("\\zs")) {
-    const idx = pattern.indexOf("\\zs");
-    const before = pattern.slice(0, idx);
-    const after = pattern.slice(idx + 3);
-    pattern = before ? `(?<=${before})${after}` : after;
-  }
-  // \ze -> lookahead: everything after \ze becomes a lookahead
-  if (pattern.includes("\\ze")) {
-    const idx = pattern.indexOf("\\ze");
-    const before = pattern.slice(0, idx);
-    const after = pattern.slice(idx + 3);
-    pattern = after ? `${before}(?=${after})` : before;
-  }
-
-  return pattern;
-}
-
-// Tokenizer for Vim expressions
-enum TokenType {
-  STRING,
-  NUMBER,
-  IDENTIFIER,
-  OPERATOR,
-  COMPARATOR, // ==, !=, >, <, >=, <=
-  QUESTION, // ?
-  COLON, // :
-  COMMA,
-  LPAREN,
-  RPAREN,
-  BACKREF,
-  STAR, // *
-  SLASH, // /
-  PERCENT, // %
-  EOF,
-}
-
-interface Token {
-  type: TokenType;
-  value: string;
-}
-
-type VimValue = string | string[];
-
-export function evaluateVimExpression(
-  expr: string,
-  context: { line: number; match?: string; groups?: (string | undefined)[] }
-): string {
-  let pos = 0;
-
-  const asString = (val: VimValue): string =>
-    Array.isArray(val) ? val.join("") : val;
-
-  function peek(offset = 0): string {
-    return pos + offset < expr.length ? expr[pos + offset] : "";
-  }
-
-  function consume(): string {
-    return pos < expr.length ? expr[pos++] : "";
-  }
-
-  function tokenize(): Token[] {
-    const tokens: Token[] = [];
-    while (pos < expr.length) {
-      const char = peek();
-      if (/\s/.test(char)) {
-        consume();
-      } else if (char === "'" || char === '"') {
-        const quote = consume();
-        let str = "";
-        if (quote === "'") {
-          // Single quoted string: literal, only '' is escape for '
-          while (peek() !== "" && (peek() !== "'" || peek(1) === "'")) {
-            if (peek() === "'" && peek(1) === "'") {
-              consume();
-              consume();
-              str += "'";
-            } else {
-              str += consume();
-            }
-          }
-        } else {
-          // Double quoted string: supports backslash escapes
-          while (peek() !== '"' && peek() !== "") {
-            if (peek() === "\\") {
-              consume();
-              const next = peek();
-              if (/\d/.test(next)) {
-                // Octal \123 (1-3 digits) or \1 (1 digit)
-                let numStr = "";
-                let count = 0;
-                while (count < 3 && /\d/.test(peek())) {
-                  numStr += consume();
-                  count++;
-                }
-                str += String.fromCharCode(parseInt(numStr, 8));
-              } else if (next === "x" || next === "u" || next === "U") {
-                consume(); // skip x/u/U
-                const hexLen = next === "x" ? 2 : next === "u" ? 4 : 8;
-                let hex = "";
-                for (let i = 0; i < hexLen; i++) {
-                  if (/[0-9a-fA-F]/.test(peek())) hex += consume();
-                  else break;
-                }
-                if (hex) str += String.fromCharCode(parseInt(hex, 16));
-              } else {
-                const escaped = consume();
-                switch (escaped) {
-                  case "b":
-                    str += "\b";
-                    break;
-                  case "e":
-                    str += "\x1b";
-                    break;
-                  case "f":
-                    str += "\f";
-                    break;
-                  case "n":
-                    str += "\n";
-                    break;
-                  case "r":
-                    str += "\r";
-                    break;
-                  case "t":
-                    str += "\t";
-                    break;
-                  case "\\":
-                    str += "\\";
-                    break;
-                  case '"':
-                    str += '"';
-                    break;
-                  default:
-                    str += escaped;
-                    break;
-                }
-              }
-            } else {
-              str += consume();
-            }
-          }
-        }
-
-        if (peek() !== quote) {
-          throw new Error("Unclosed string literal");
-        }
-        consume(); // closing quote
-        tokens.push({ type: TokenType.STRING, value: str });
-      } else if (char === "\\" && /\d/.test(peek(1) || "")) {
-        consume(); // backslash
-        let num = "";
-        while (/\d/.test(peek())) num += consume();
-        tokens.push({ type: TokenType.BACKREF, value: num });
-      } else if (/\d/.test(char)) {
-        let num = "";
-        while (/\d/.test(peek())) num += consume();
-        tokens.push({ type: TokenType.NUMBER, value: num });
-      } else if (/[a-zA-Z_]/.test(char)) {
-        let id = "";
-        while (/[a-zA-Z0-9_:]/.test(peek())) id += consume();
-        tokens.push({ type: TokenType.IDENTIFIER, value: id });
-      } else if (["=", "!", ">", "<"].includes(char)) {
-        // Potential multi-char operators: ==, !=, >=, <=
-        if (peek(1) === "=") {
-          const first = consume();
-          const second = consume();
-          tokens.push({ type: TokenType.COMPARATOR, value: first + second });
-        } else if (char === "=") {
-          consume();
-          tokens.push({ type: TokenType.OPERATOR, value: char });
-        } else {
-          consume();
-          tokens.push({ type: TokenType.COMPARATOR, value: char });
-        }
-      } else if (char === "." || char === "+" || char === "-") {
-        consume();
-        tokens.push({ type: TokenType.OPERATOR, value: char });
-      } else if (char === "*") {
-        consume();
-        tokens.push({ type: TokenType.STAR, value: "*" });
-      } else if (char === "/") {
-        consume();
-        tokens.push({ type: TokenType.SLASH, value: "/" });
-      } else if (char === "%") {
-        consume();
-        tokens.push({ type: TokenType.PERCENT, value: "%" });
-      } else if (char === "?") {
-        consume();
-        tokens.push({ type: TokenType.QUESTION, value: "?" });
-      } else if (char === ":") {
-        consume();
-        tokens.push({ type: TokenType.COLON, value: ":" });
-      } else if (char === "(") {
-        consume();
-        tokens.push({ type: TokenType.LPAREN, value: "(" });
-      } else if (char === ")") {
-        consume();
-        tokens.push({ type: TokenType.RPAREN, value: ")" });
-      } else if (char === ",") {
-        consume();
-        tokens.push({ type: TokenType.COMMA, value: "," });
-      } else {
-        consume(); // Skip unknown
-      }
-    }
-    tokens.push({ type: TokenType.EOF, value: "" });
-    return tokens;
-  }
-
-  // Reset pos for tokenization
-  const tokens = tokenize();
-  let tokenPos = 0;
-
-  function peekToken(): Token {
-    return tokens[tokenPos] || { type: TokenType.EOF, value: "" };
-  }
-
-  function consumeToken(): Token {
-    return tokens[tokenPos++] || { type: TokenType.EOF, value: "" };
-  }
-
-  function parseExpression(): VimValue {
-    return parseTernary();
-  }
-
-  function parseTernary(): VimValue {
-    const condition = parseComparison();
-    if (peekToken().type === TokenType.QUESTION) {
-      consumeToken(); // ?
-      const trueVal = parseTernary(); // Right-associative
-      if (peekToken().type === TokenType.COLON) {
-        consumeToken(); // :
-        const falseVal = parseTernary();
-
-        const condStr = asString(condition);
-        const isTrue =
-          condStr === "1" ||
-          condStr === "true" ||
-          (condStr.length > 0 && condStr !== "0");
-
-        return isTrue ? trueVal : falseVal;
-      }
-      return trueVal;
-    }
-    return condition;
-  }
-
-  function parseComparison(): VimValue {
-    let left = parseConcat();
-    while (peekToken().type === TokenType.COMPARATOR) {
-      const op = consumeToken().value;
-      const right = parseConcat();
-
-      const leftStr = asString(left);
-      const rightStr = asString(right);
-
-      let result = false;
-      if (op === "==") result = leftStr == rightStr;
-      else if (op === "!=") result = leftStr != rightStr;
-      else if (op === ">") result = leftStr > rightStr;
-      else if (op === "<") result = leftStr < rightStr;
-      else if (op === ">=") result = leftStr >= rightStr;
-      else if (op === "<=") result = leftStr <= rightStr;
-
-      left = result ? "1" : "0";
-    }
-    return left;
-  }
-
-  function parseConcat(): VimValue {
-    let left = parseAddSub();
-    while (
-      peekToken().type === TokenType.OPERATOR &&
-      peekToken().value === "."
-    ) {
-      consumeToken();
-      const right = parseAddSub();
-      left = asString(left) + asString(right);
-    }
-    return left;
-  }
-
-  function parseAddSub(): VimValue {
-    let left = parseMultDiv();
-    while (
-      peekToken().type === TokenType.OPERATOR &&
-      (peekToken().value === "+" || peekToken().value === "-")
-    ) {
-      const op = consumeToken().value;
-      const right = parseMultDiv();
-      const leftNum = parseFloat(asString(left));
-      const rightNum = parseFloat(asString(right));
-      const result =
-        isNaN(leftNum) || isNaN(rightNum)
-          ? ""
-          : op === "+"
-          ? leftNum + rightNum
-          : leftNum - rightNum;
-      left = result.toString();
-    }
-    return left;
-  }
-
-  function parseMultDiv(): VimValue {
-    let left = parseTerm();
-    while (
-      peekToken().type === TokenType.STAR ||
-      peekToken().type === TokenType.SLASH ||
-      peekToken().type === TokenType.PERCENT
-    ) {
-      const op = consumeToken().value;
-      const right = parseTerm();
-      const leftNum = parseFloat(asString(left));
-      const rightNum = parseFloat(asString(right));
-
-      let result = NaN;
-      if (!isNaN(leftNum) && !isNaN(rightNum)) {
-        if (op === "*") result = leftNum * rightNum;
-        else if (op === "/") result = rightNum !== 0 ? leftNum / rightNum : 0;
-        else if (op === "%") result = rightNum !== 0 ? leftNum % rightNum : 0;
-      }
-      left = isNaN(result) ? "0" : result.toString();
-    }
-    return left;
-  }
-
-  function vimStrptime(format: string, dateStr: string): number {
-    // Basic implementation for %Y-%m-%d
-    // Vim returns seconds since epoch
-    // TODO: Full implementation would require a library or complex parsing
-    // For now, handle ISO-like dates which Date.parse accepts, or manual parsing
-    if (format === "%Y-%m-%d") {
-      const parts = dateStr.split("-");
-      if (parts.length === 3) {
-        const d = new Date(
-          parseInt(parts[0], 10),
-          parseInt(parts[1], 10) - 1,
-          parseInt(parts[2], 10)
-        );
-        return Math.floor(d.getTime() / 1000);
-      }
-    }
-    // Fallback?
-    return 0;
-  }
-
-  function vimStrftime(format: string, timestamp: number): string {
-    const d = new Date(timestamp * 1000);
-    const pad = (n: number) => n.toString().padStart(2, "0");
-    return format
-      .replace(/%Y/g, d.getFullYear().toString())
-      .replace(/%m/g, pad(d.getMonth() + 1))
-      .replace(/%d/g, pad(d.getDate()))
-      .replace(/%H/g, pad(d.getHours()))
-      .replace(/%M/g, pad(d.getMinutes()))
-      .replace(/%S/g, pad(d.getSeconds()));
-  }
-
-  function parseFunctionCall(name: string): VimValue {
-    consumeToken(); // LPAREN
-    const args: VimValue[] = [];
-    if (peekToken().type !== TokenType.RPAREN) {
-      while (true) {
-        args.push(parseExpression());
-        if (peekToken().type === TokenType.COMMA) {
-          consumeToken();
-          continue;
-        }
-        break;
-      }
-    }
-    if (peekToken().type === TokenType.RPAREN) consumeToken();
-
-    const lower = name.toLowerCase();
-    // console.log("Call:", lower, args);
-    let res: VimValue = "";
-    switch (lower) {
-      case "submatch": {
-        const idxRaw = asString(args[0] ?? "0");
-        const idx = Number(idxRaw);
-        if (Number.isNaN(idx)) {
-          res = "";
-          break;
-        }
-        if (idx === 0) {
-          res = context.match ?? "";
-          break;
-        }
-        res = context.groups?.[idx - 1] ?? "";
-        break;
-      }
-      case "split": {
-        const target = asString(args[0] ?? "");
-        const sep = args.length > 1 ? asString(args[1]) : "";
-        res = target.split(sep);
-        break;
-      }
-      case "reverse": {
-        const target = args[0];
-        if (Array.isArray(target)) {
-          res = [...target].reverse();
-          break;
-        }
-        res = asString(target ?? "")
-          .split("")
-          .reverse();
-        break;
-      }
-      case "join": {
-        const list = args[0];
-        const sep = asString(args[1] ?? "");
-        if (Array.isArray(list)) {
-          res = list.join(sep);
-          break;
-        }
-        res = asString(list ?? "");
-        break;
-      }
-      case "strptime": {
-        res = vimStrptime(asString(args[0]), asString(args[1])).toString();
-        break;
-      }
-      case "strftime": {
-        res = vimStrftime(asString(args[0]), parseFloat(asString(args[1])));
-        break;
-      }
-      case "line": {
-        const raw = asString(args[0] ?? ".");
-        if (raw === "." || raw === "") {
-          res = context.line.toString();
-          break;
-        }
-        const num = parseInt(raw, 10);
-        res = Number.isFinite(num) ? num.toString() : context.line.toString();
-        break;
-      }
-      case "pi": {
-        res = PI_DIGITS;
-        break;
-      }
-      default:
-        res = "";
-    }
-    // console.log("Ret:", lower, res);
-    return res;
-  }
-
-  function parseTerm(): VimValue {
-    const token = peekToken();
-
-    if (
-      token.type === TokenType.OPERATOR &&
-      (token.value === "+" || token.value === "-")
-    ) {
-      consumeToken();
-      const val = parseTerm();
-      const num = (token.value === "-" ? -1 : 1) * parseFloat(asString(val));
-      return num.toString();
-    }
-
-    if (token.type === TokenType.NUMBER) {
-      consumeToken();
-      return token.value;
-    }
-
-    if (token.type === TokenType.STRING) {
-      consumeToken();
-      return token.value;
-    }
-
-    if (token.type === TokenType.BACKREF) {
-      consumeToken();
-      const ref = parseInt(token.value, 10);
-      return context.groups && context.groups[ref - 1]
-        ? context.groups[ref - 1]!
-        : "";
-    }
-
-    if (token.type === TokenType.IDENTIFIER) {
-      consumeToken();
-      const lower = token.value.toLowerCase();
-
-      // Variable handling
-      if (token.value === "v:lnum") return context.line.toString();
-      if (token.value === "v:count1") return "1"; // Default for debug
-      if (lower === "pi") return PI_DIGITS;
-
-      // Function call
-      if (peekToken().type === TokenType.LPAREN) {
-        return parseFunctionCall(lower);
-      }
-
-      return token.value;
-    }
-
-    if (token.type === TokenType.LPAREN) {
-      consumeToken();
-      const val = parseExpression();
-      if (peekToken().type === TokenType.RPAREN) consumeToken();
-      return val;
-    }
-
-    // consume unexpected
-    if (token.type !== TokenType.EOF) consumeToken();
-    return "";
-  }
-
-  return asString(parseExpression());
-}
-
-function parseCommandRange(
-  rangeStr: string,
-  state: VimState
-): { start: number; end: number } {
-  if (!rangeStr) {
-    return { start: state.cursorLine, end: state.cursorLine };
-  }
-
-  if (rangeStr === "%") {
-    return { start: 0, end: state.lines.length - 1 };
-  }
-
-  const parts = rangeStr.split(",");
-  if (parts.length === 1) {
-    const line = parseLine(parts[0]);
-    return { start: line, end: line };
-  } else {
-    const first = parseLine(parts[0]);
-    return { start: first, end: parseLine(parts[1], first) };
-  }
-
-  function parseLine(s: string, baseLine?: number): number {
-    if (s === ".") return state.cursorLine;
-    if (s === "$") return state.lines.length - 1;
-    if (s === "'<" && state.visualStart)
-      return Math.min(state.visualStart.line, state.cursorLine);
-    if (s === "'>" && state.visualStart)
-      return Math.max(state.visualStart.line, state.cursorLine);
-    if (/^\d+$/.test(s)) return parseInt(s, 10) - 1;
-    if (/^[+-]\d+$/.test(s)) {
-      const offset = parseInt(s, 10);
-      const anchor = baseLine !== undefined ? baseLine : state.cursorLine;
-      return anchor + offset;
-    }
-    if (s.includes("+")) {
-      const [base, offset] = s.split("+");
-      return parseLine(base || ".", baseLine) + parseInt(offset, 10);
-    }
-    if (s.includes("-")) {
-      const [base, offset] = s.split("-");
-      return parseLine(base || ".", baseLine) - parseInt(offset, 10);
-    }
-    return state.cursorLine;
-  }
-}
-
-function parseAddress(s: string, state: VimState): number {
-  const parseLine = (val: string, baseLine?: number): number => {
-    if (val === ".") return state.cursorLine;
-    if (val === "$") return state.lines.length - 1;
-    if (val === "'<" && state.visualStart)
-      return Math.min(state.visualStart.line, state.cursorLine);
-    if (val === "'>" && state.visualStart)
-      return Math.max(state.visualStart.line, state.cursorLine);
-    if (/^\d+$/.test(val)) return parseInt(val, 10) - 1;
-    if (/^[+-]\d+$/.test(val)) {
-      const offset = parseInt(val, 10);
-      const anchor = baseLine !== undefined ? baseLine : state.cursorLine;
-      return anchor + offset;
-    }
-    if (val.includes("+")) {
-      const [base, offset] = val.split("+");
-      return parseLine(base || ".", baseLine) + parseInt(offset, 10);
-    }
-    if (val.includes("-")) {
-      const [base, offset] = val.split("-");
-      return parseLine(base || ".", baseLine) - parseInt(offset, 10);
-    }
-    return state.cursorLine;
-  };
-
-  const parsed = parseLine(s);
-  return Math.max(-1, Math.min(parsed, Math.max(0, state.lines.length - 1)));
-}
-
-function expandExpressionRegisters(
-  command: string,
-  lineNumber: number
-): string {
-  let result = command;
-  const marker = "<C-R>=";
-  while (true) {
-    const start = result.toLowerCase().indexOf(marker.toLowerCase());
-    if (start === -1) break;
-    const end = result.indexOf("<CR>", start + marker.length);
-    if (end === -1) break;
-    const expr = result.slice(start + marker.length, end);
-    let evaluated = "";
-    try {
-      evaluated = evaluateVimExpression(expr, { line: lineNumber + 1 });
-    } catch (e) {
-      console.error("[VimEngine] Expression register error:", e);
-    }
-    result = result.slice(0, start) + evaluated + result.slice(end + 4);
-  }
-  return result;
-}
-
-export type ExCommandHelpers = {
-  executeKeystroke: (s: VimState, k: string) => VimState;
-  tokenizeKeystrokes: (ks: string) => string[];
-  /**
-   * Optional shell runner for :r ! and filter commands. Provide this only in
-   * environments where shell access is allowed (e.g. server). Client
-   * bundles should omit it to avoid pulling in node built-ins.
-   * @param cmd - The shell command to run
-   * @param stdin - Optional input to pipe to the command's stdin
-   */
-  runShellCommand?: (cmd: string, stdin?: string) => string;
+/** Command names with the shortest abbreviation Vim accepts. */
+const COMMANDS: [name: string, shortest: number][] = [
+  ["append", 1], ["ascii", 2], ["call", 3], ["center", 2], ["change", 1], ["copy", 2],
+  ["delete", 1], ["delmarks", 4], ["earlier", 2], ["echo", 2], ["echomsg", 5], ["edit", 1],
+  ["else", 2], ["elseif", 5], ["endfor", 5], ["endif", 2], ["endwhile", 4], ["execute", 3],
+  ["exit", 3], ["file", 1], ["fixdel", 3], ["fold", 2], ["for", 3], ["global", 1], ["if", 2], ["insert", 1],
+  ["join", 1], ["jumps", 2], ["k", 1], ["keepjumps", 5], ["keepmarks", 3], ["keeppatterns", 5],
+  ["later", 3], ["left", 2], ["let", 3], ["list", 1], ["lockmarks", 3], ["mark", 2], ["marks", 5],
+  ["move", 1], ["nohlsearch", 3], ["noautocmd", 3], ["normal", 4], ["number", 2], ["print", 1],
+  ["put", 2], ["quit", 1], ["qall", 2], ["read", 1], ["redo", 3], ["redraw", 4], ["registers", 3],
+  ["retab", 3], ["right", 2], ["sandbox", 3], ["set", 2], ["setglobal", 4], ["setlocal", 4],
+  ["silent", 3], ["sleep", 2], ["sort", 3], ["source", 2], ["startinsert", 4], ["stopinsert", 5],
+  ["substitute", 1], ["syntax", 2], ["t", 1], ["undo", 1], ["undojoin", 5], ["unlet", 3],
+  ["unsilent", 3], ["update", 2], ["vglobal", 1], ["while", 2], ["wall", 2], ["wq", 2], ["wqall", 3],
+  ["write", 1], ["xall", 2], ["xit", 1], ["yank", 1], ["smagic", 2], ["snomagic", 3], ["z", 1],
+  ["filetype", 5], ["display", 2], ["digraphs", 3], ["changes", 7], ["ownsyntax", 4],
+];
+const MODIFIERS = new Set([
+  "keepjumps", "keepmarks", "keeppatterns", "lockmarks", "noautocmd", "sandbox", "silent", "unsilent",
+]);
+/** Accepted, but without effect on the text. */
+const NO_EFFECT = new Set([
+  "ascii", "changes", "delmarks", "digraphs", "display", "echomsg", "exit", "file", "filetype", "fixdel", "fold",
+  "jumps", "list", "marks", "number", "ownsyntax", "print", "qall", "quit", "redraw", "registers", "sleep",
+  "source", "syntax", "undojoin", "update", "wall", "wq", "wqall", "write", "xall", "xit", "z", "=", "#",
+]);
+const EXPRESSION_COMMANDS = new Set([
+  "call", "echo", "echomsg", "elseif", "execute", "for", "if", "let", "while",
+]);
+
+type Command = {
+  range: string;
+  name: string;
+  bang: boolean;
+  arg: string;
 };
 
-export function executeExCommand(
-  state: VimState,
-  command: string,
-  helpers?: ExCommandHelpers
-): VimState {
-  const cmd = command.slice(1, -4); // Remove : and <CR>
+const splitName = (text: string): { name: string; bang: boolean; arg: string } | null => {
+  const symbol = /^(&&?|~|<+|>+|=|!|@|\*|#)/.exec(text);
+  if (symbol) return { name: symbol[0][0], bang: false, arg: text.slice(symbol[0][0] === symbol[0] || symbol[0] === "&&" ? 1 : symbol[0].length - 0) };
+  const word = /^[a-zA-Z]+/.exec(text)?.[0];
+  if (!word) return null;
+  const finish = (name: string, length: number) => {
+    const rest = text.slice(length);
+    const bang = rest[0] === "!" && name !== "&" && name !== "substitute";
+    return { name, bang, arg: bang ? rest.slice(1) : rest };
+  };
+  if (word[0] === "k" && word !== "ke" && !word.startsWith("kee")) return finish("k", 1);
+  const match = COMMANDS.find(([name, n]) => word.length >= n && name.startsWith(word));
+  if (match) return finish(match[0], word.length);
+  // ":sg", ":sgi": substitute followed directly by flags.
+  if (/^s[cegiInprl&]+$/.test(word)) return finish("substitute", 1);
+  if (/^d(e?l?e?t?e?)[lp]$/.test(word)) return finish("delete", word.length - 1);
+  return null;
+};
 
-  // Helper to finish command
-  const finishCommand = (s: VimState) => {
-    s.pendingOperator = null;
-    s.countBuffer = "";
-    s.commandLine = null;
-    s.mode = "normal";
+/** End of the text up to an unescaped delimiter, or the length when it is missing. */
+const findDelimiter = (text: string, from: number, delimiter: string, classes: boolean): number => {
+  for (let i = from; i < text.length; i++) {
+    if (text[i] === "\\") i++;
+    else if (text[i] === delimiter) return i;
+    else if (classes && text[i] === "[") {
+      const close = /^\[\^?\]?(?:\[:\w+:\]|\\[\]\\^-]|[^\]])*\]/.exec(text.slice(i));
+      if (close) i += close[0].length - 1;
+    }
+  }
+  return text.length;
+};
+
+/** Length of a range such as `.,/x/-1` at the start of the text. */
+const rangeLength = (text: string): number => {
+  let i = 0;
+  for (;;) {
+    while (/[\s:]/.test(text[i] ?? "")) i++;
+    const c = text[i];
+    if (c === undefined) return i;
+    if (/[0-9.$%,;+-]/.test(c)) i++;
+    else if (c === "*" && !/^\*[^,;\s]*$/.test(text.slice(i)) === false) i++;
+    else if (c === "'" || c === "`") i += 2;
+    else if (c === "\\" && "/?&".includes(text[i + 1] ?? " ")) i += 2;
+    else if (c === "/" || c === "?") i = Math.min(text.length, findDelimiter(text, i + 1, c, true) + 1);
+    else return i;
+  }
+};
+
+const barOutsideStrings = (text: string): number => {
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      const m = /^"(?:[^"\\]|\\.)*"/.exec(text.slice(i));
+      if (!m) return i;
+      i += m[0].length - 1;
+    } else if (c === "'") {
+      const end = text.indexOf("'", i + 1);
+      if (end < 0) return -1;
+      i = end;
+    } else if (c === "|") {
+      if (text[i + 1] === "|") i++;
+      else return i;
+    }
+  }
+  return -1;
+};
+
+/** Split a command line at the bars that separate commands. */
+function parseCommands(source: string): Command[] {
+  const commands: Command[] = [];
+  let rest = source;
+  while (rest.trim()) {
+    const at = rangeLength(rest);
+    const range = rest.slice(0, at);
+    const body = rest.slice(at);
+    if (!body || body[0] === '"') {
+      commands.push({ range, name: "", bang: false, arg: "" });
+      break;
+    }
+    if (body[0] === "|") {
+      if (range.trim()) commands.push({ range, name: "", bang: false, arg: "" });
+      rest = body.slice(1);
+      continue;
+    }
+    const found = splitName(body);
+    if (!found) {
+      commands.push({ range, name: "?", bang: false, arg: body });
+      break;
+    }
+    const { name, bang } = found;
+    let { arg } = found;
+    if (MODIFIERS.has(name)) {
+      rest = arg;
+      continue;
+    }
+    let end = arg.length;
+    if (name === "global" || name === "vglobal" || name === "normal" || name === "!") {
+      // These take the bars as part of their argument.
+    } else if ((name === "read" || name === "write") && arg.trim()[0] === "!") {
+      // So does a shell command.
+    } else if (name === "substitute" || name === "&" || name === "~" || name === "smagic" || name === "snomagic") {
+      let i = /^\s*/.exec(arg)![0].length;
+      const d = arg[i];
+      if (name !== "&" && name !== "~" && d && !/[0-9a-zA-Z"|\s]/.test(d)) {
+        i = findDelimiter(arg, i + 1, d, true) + 1;
+        i = Math.min(arg.length, findDelimiter(arg, i, d, false) + 1);
+      }
+      const bar = arg.slice(i).search(/[|"]/);
+      if (bar >= 0) end = i + bar;
+    } else if (name === "sort") {
+      let i = 0;
+      while (i < arg.length && arg[i] !== "|" && arg[i] !== '"') {
+        i = /[^\sa-zA-Z0-9]/.test(arg[i]) ? findDelimiter(arg, i + 1, arg[i], true) + 1 : i + 1;
+      }
+      end = Math.min(i, arg.length);
+    } else if (EXPRESSION_COMMANDS.has(name)) {
+      const bar = barOutsideStrings(arg);
+      if (bar >= 0) end = bar;
+    } else {
+      let i = 0;
+      while (i < arg.length) {
+        if (arg[i] === "\\" && (arg[i + 1] === "|" || arg[i + 1] === '"')) {
+          arg = arg.slice(0, i) + arg.slice(i + 1);
+          i++;
+        } else if (arg[i] === "|" || (arg[i] === '"' && !(name === "@" && i === 0) && !((name === "delete" || name === "yank" || name === "put") && i === arg.search(/\S/) && !arg.slice(i + 1).trim().replace(/^\|.*/, "")))) break;
+        else i++;
+      }
+      end = i;
+    }
+    commands.push({ range, name, bang, arg: arg.slice(0, end) });
+    if (arg[end] !== "|") break;
+    rest = arg.slice(end + 1);
+  }
+  return commands;
+}
+
+const OPENING = new Set(["for", "while", "if"]);
+const CLOSING = new Set(["endfor", "endwhile", "endif"]);
+const nesting = (commands: Command[]) =>
+  commands.reduce((n, c) => n + (OPENING.has(c.name) ? 1 : CLOSING.has(c.name) ? -1 : 0), 0);
+
+export function executeEx(ed: VimEditor, line: string) {
+  const commands = parseCommands(line);
+  // An open block goes on in the following command lines.
+  while (nesting(commands) > 0) {
+    const more = ed.readExLine();
+    if (more === null) return;
+    commands.push(...parseCommands(more));
+  }
+  runBlock(ed, commands, 0, commands.length);
+}
+
+function runBlock(
+  ed: VimEditor,
+  commands: Command[],
+  from: number,
+  to: number
+) {
+  const findEnd = (start: number) => {
+    let depth = 0;
+    for (let i = start; i < to; i++) {
+      if (OPENING.has(commands[i].name)) depth++;
+      else if (CLOSING.has(commands[i].name) && --depth === 0) return i;
+    }
+    throw new VimError("E171: Missing :endif");
+  };
+  for (let i = from; i < to; i++) {
+    const command = commands[i];
+    if (command.name === "for") {
+      const end = findEnd(i);
+      const m = /^\s*(\[[^\]]*\]|[\w:]+)\s+in\s+([\s\S]*)$/.exec(command.arg);
+      if (!m) throw new VimError("E690: Missing \"in\" after :for");
+      const value = ed.evaluate(m[2]);
+      const items = Array.isArray(value) ? [...value] : [...toStr(value)];
+      for (const item of items) {
+        assign(ed, m[1], item);
+        runBlock(ed, commands, i + 1, end);
+      }
+      i = end;
+    } else if (command.name === "while") {
+      const end = findEnd(i);
+      for (let n = 0; isTrue(ed.evaluate(command.arg)); n++) {
+        if (n > 100_000) throw new Error("[VimEngine] Aborting: endless :while loop");
+        runBlock(ed, commands, i + 1, end);
+      }
+      i = end;
+    } else if (command.name === "if") {
+      const end = findEnd(i);
+      let branch = i;
+      let taken = false;
+      let depth = 0;
+      for (let j = i; j <= end; j++) {
+        const { name } = commands[j];
+        const boundary = depth === 1 && (name === "elseif" || name === "else" || j === end);
+        if (boundary) {
+          const test = commands[branch];
+          if (!taken && (test.name === "else" || isTrue(ed.evaluate(test.arg)))) {
+            taken = true;
+            runBlock(ed, commands, branch + 1, j);
+          }
+          branch = j;
+        }
+        if (OPENING.has(name)) depth++;
+        else if (CLOSING.has(name)) depth--;
+      }
+      i = end;
+    } else runCommand(ed, command);
+  }
+}
+
+const isTrue = (v: VimValue) => (v instanceof VimFloat ? v.value !== 0 : toNumber(v) !== 0);
+
+type Range = { from: number; to: number; count: number };
+
+/** Parse a line range. Lines are zero-based; -1 stands for line zero. */
+function parseRange(ed: VimEditor, text: string): Range {
+  const { s } = ed;
+  const last = s.lines.length - 1;
+  let i = 0;
+  const skip = () => {
+    while (/[\s:]/.test(text[i] ?? "")) i++;
+  };
+  const saved = ed.cursor;
+  let current = s.cursorLine;
+  const address = (): number | null => {
+    skip();
+    let line: number | null = null;
+    const c = text[i];
+    if (c === ".") {
+      i++;
+      line = current;
+    } else if (c === "$") {
+      i++;
+      line = last;
+    } else if (c === "'" || c === "`") {
+      const mark = ed.getMark(text[i + 1]);
+      i += 2;
+      if (!mark) throw new VimError("E20: Mark not set");
+      line = mark.line;
+    } else if (/[0-9]/.test(c ?? "")) {
+      const digits = /^\d+/.exec(text.slice(i))![0];
+      i += digits.length;
+      line = Number(digits) - 1;
+    }
+    for (;;) {
+      const d = text[i];
+      let pattern: string | null = null;
+      let forward = true;
+      if (d === "/" || d === "?") {
+        const end = findDelimiter(text, i + 1, d, true);
+        pattern = text.slice(i + 1, end).replaceAll(`\\${d}`, d);
+        i = Math.min(text.length, end + 1);
+        forward = d === "/";
+        if (!pattern) ({ pattern } = s.searchState);
+        else s.searchState = { ...s.searchState, pattern };
+      } else if (d === "\\" && "/?&".includes(text[i + 1] ?? " ")) {
+        forward = text[i + 1] !== "?";
+        pattern = text[i + 1] === "&" ? s.lastSubstitute?.pattern ?? "" : s.searchState.pattern;
+        i += 2;
+      }
+      if (pattern === null) break;
+      if (!pattern) throw new VimError("E35: No previous regular expression");
+      const at = line ?? current;
+      const from: Pos = at < 0 ? { line: 0, col: 0 } : { line: at, col: forward ? Infinity : 0 };
+      if (from.col === Infinity) from.col = s.lines[from.line]?.length ?? 0;
+      const found = ed.search(pattern, from, forward, { atCursor: at < 0 });
+      if (!found) throw new VimError(`E486: Pattern not found: ${pattern}`);
+      line = found.start.line;
+    }
+    for (;;) {
+      while (/\s/.test(text[i] ?? "")) i++;
+      const m = /^([+-]?)(\d*)/.exec(text.slice(i))!;
+      if (!m[0]) break;
+      i += m[0].length;
+      const amount = m[2] ? Number(m[2]) : 1;
+      line = (line ?? current) + (m[1] === "-" ? -amount : amount);
+    }
+    return line;
+  };
+  let from: number | null = null;
+  let to: number | null = null;
+  let count = 0;
+  for (;;) {
+    skip();
+    if (text[i] === "%") {
+      i++;
+      from = 0;
+      to = last;
+      count = 2;
+    } else if (text[i] === "*") {
+      i++;
+      from = ed.getMark("<")?.line ?? 0;
+      to = ed.getMark(">")?.line ?? 0;
+      count = 2;
+    } else {
+      const line = address();
+      skip();
+      const separator = text[i] === "," || text[i] === ";";
+      if (line === null && !separator && !(count && /[,;]$/.test(text.slice(0, i).trim()))) break;
+      from = to ?? line ?? s.cursorLine;
+      if (count === 0) from = line ?? current;
+      to = line ?? current;
+      count++;
+    }
+    skip();
+    if (text[i] === ";") {
+      current = Math.max(0, Math.min(to!, last));
+      ed.cursor = { line: current, col: 0 };
+      i++;
+    } else if (text[i] === ",") i++;
+    else break;
+  }
+  if (text.includes(";")) void saved;
+  if (count === 0) return { from: s.cursorLine, to: s.cursorLine, count };
+  if (count === 1) from = to;
+  if (from! > to!) [from, to] = [to, from];
+  if (to! > last || from! < -1) throw new VimError("E16: Invalid range");
+  return { from: from!, to: to!, count: Math.min(count, 2) };
+}
+
+function assign(ed: VimEditor, target: string, value: VimValue, op = "") {
+  const { s } = ed;
+  const vars = s.variables as Record<string, VimValue>;
+  const combine = (old: VimValue): VimValue => {
+    if (!op) return value;
+    if (op === "." || op === "..") return toStr(old) + toStr(value);
+    if (Array.isArray(old) && op === "+") {
+      old.push(...(value as VimValue[]));
+      return old;
+    }
+    if (old instanceof VimFloat || value instanceof VimFloat) {
+      const [a, b] = [old, value].map((v) => (v instanceof VimFloat ? v.value : toNumber(v)));
+      return new VimFloat(op === "+" ? a + b : op === "-" ? a - b : op === "*" ? a * b : a / b);
+    }
+    const [a, b] = [toNumber(old), toNumber(value)];
+    if (op === "+") return a + b;
+    if (op === "-") return a - b;
+    if (op === "*") return a * b;
+    return op === "/" ? Math.trunc(a / b) : a % b;
+  };
+  const name = target.trim();
+  if (name[0] === "[") {
+    const [names, rest] = name.slice(1, -1).split(";");
+    const items = value as VimValue[];
+    if (!Array.isArray(items)) throw new VimError("E714: List required");
+    const list = names.split(",");
+    if (rest === undefined && list.length !== items.length) throw new VimError("E688");
+    list.forEach((n, i) => assign(ed, n, items[i], op));
+    if (rest !== undefined) assign(ed, rest, items.slice(list.length));
+    return;
+  }
+  if (name[0] === "@") {
+    const register = name[1] ?? '"';
+    if (register === "/") {
+      s.searchState = { ...s.searchState, pattern: toStr(combine(s.searchState.pattern)) };
+      return;
+    }
+    const next = op ? combine(ed.getRegister(register).text) : value;
+    const text = ed.exprText(next);
+    ed.setRegister(register, text, text.endsWith("\n"));
+    if (register !== '"' && register !== "_") {
+      const r = ed.getRegister(register);
+      void r;
+    }
+    return;
+  }
+  if (name[0] === "&") {
+    const option = name.slice(1).replace(/^[lg]:/, "");
+    setOption(ed, option, combine(ed.exprHost().getOption(option)));
+    return;
+  }
+  const m = /^((?:[a-z]:)?\w+)([\s\S]*)$/.exec(name);
+  if (!m) throw new VimError("E475: Invalid argument");
+  const key = m[1].replace(/^g:/, "");
+  if (!m[2]) {
+    vars[key] = op ? combine(ed.evaluate(name)) : value;
+    return;
+  }
+  // The last index or key names the place to store into; the rest is a container.
+  const index = /(?:\[((?:[^[\]]|\[[^\]]*\])*)\]|\.(\w+))$/.exec(name);
+  if (!index) throw new VimError("E475: Invalid argument");
+  const container = ed.evaluate(name.slice(0, index.index));
+  const at = index[2] ?? ed.evaluate(index[1]);
+  if (Array.isArray(container)) {
+    let n = toNumber(at);
+    if (n < 0) n += container.length;
+    if (n < 0 || n >= container.length) throw new VimError("E684: List index out of range");
+    container[n] = combine(container[n]);
+  } else {
+    const dict = container as VimDict;
+    dict.set(toStr(at), op ? combine(dict.get(toStr(at)) ?? 0) : value);
+  }
+}
+
+function setOption(ed: VimEditor, option: string, value: VimValue) {
+  const { s } = ed;
+  const name = OPTION_NAMES[option] ?? option;
+  if (!(name in s.options)) return;
+  const old = (s.options as unknown as Record<string, unknown>)[name];
+  const next =
+    typeof old === "boolean" ? isTrue(value) : typeof old === "number" ? toNumber(value) : toStr(value);
+  s.options = { ...s.options, [name]: next };
+}
+
+function setCommand(ed: VimEditor, arg: string) {
+  for (const item of arg.trim().split(/(?<!\\)\s+/).filter(Boolean)) {
+    const m = /^(no|inv)?([a-z]+)(?:([+^-]?[=:])(.*)|([!&?]?))$/.exec(item);
+    if (!m) throw new VimError(`E518: Unknown option: ${item}`);
+    const direct = OPTION_NAMES[m[2]] ?? m[2];
+    const whole = OPTION_NAMES[(m[1] ?? "") + m[2]] ?? (m[1] ?? "") + m[2];
+    if (m[3]) {
+      const old = ed.exprHost().getOption(direct);
+      let value: VimValue = m[4].replace(/\\(.)/g, "$1");
+      if (m[3][0] === "+") value = typeof old === "number" ? old + toNumber(value) : old ? `${toStr(old)},${value}` : value;
+      if (m[3][0] === "-") value = typeof old === "number" ? old - toNumber(value) : toStr(old).replace(toStr(value), "");
+      setOption(ed, direct, value);
+    } else if (whole in ed.s.options) {
+      if (m[5] === "!") setOption(ed, whole, isTrue(ed.exprHost().getOption(whole)) ? 0 : 1);
+      else if (typeof (ed.s.options as unknown as Record<string, unknown>)[whole] === "boolean" && !m[5]) setOption(ed, whole, 1);
+    } else if (m[1]) {
+      setOption(ed, direct, m[1] === "no" ? 0 : isTrue(ed.exprHost().getOption(direct)) ? 0 : 1);
+    }
+  }
+}
+
+function runCommand(ed: VimEditor, command: Command) {
+  const { s } = ed;
+  const { name, bang } = command;
+  let { arg } = command;
+  if (name === "?") {
+    parseRange(ed, command.range);
+    throw new VimError(`E492: Not an editor command: ${arg}`);
+  }
+  let { from, to, count } = parseRange(ed, command.range);
+  const last = () => s.lines.length - 1;
+  const wholeFile = () => {
+    if (count === 0) {
+      from = 0;
+      to = last();
+    }
+  };
+  /** A trailing count applies from the last line of the range onwards. */
+  const useCount = (n: number) => {
+    from = to;
+    to = Math.min(to + n - 1, last());
+    count = 2;
+  };
+  const registerAndCount = (): string | null => {
+    const m = /^\s*(?!\d)(\S)?\s*(\d*)\s*(.*)$/.exec(arg);
+    const n = /^\s*(\d+)/.exec(arg);
+    if (n) {
+      useCount(Number(n[1]));
+      return null;
+    }
+    if (m?.[3]?.trim()) throw new VimError("E488: Trailing characters");
+    if (m?.[2]) useCount(Number(m[2]));
+    return m?.[1] ?? null;
+  };
+  const destination = (): number => {
+    const saved = ed.cursor;
+    const target = parseRange(ed, arg);
+    ed.cursor = saved;
+    if (!arg.trim()) throw new VimError("E14: Invalid address");
+    return target.to;
+  };
+  from = Math.max(from, name === "put" || name === "read" || name === "" ? -1 : 0);
+  if (name !== "put" && name !== "read" && name !== "") to = Math.max(to, 0);
+
+  switch (name) {
+    case "":
+      if (count) ed.toFirstNonBlank(to);
+      return;
+    case "substitute":
+    case "smagic":
+    case "snomagic":
+    case "&":
+    case "~":
+      substitute(ed, name, arg, from, to, useCount, () => [from, to]);
+      return;
+    case "global":
+    case "vglobal":
+      wholeFile();
+      global(ed, arg, name === "vglobal" || bang, from, to);
+      return;
+    case "normal": {
+      const keys = splitRawKeys(arg.replace(/^\s/, ""));
+      const run = () => {
+        try {
+          ed.runNested(keys);
+        } catch (e) {
+          if (!(e instanceof Beep || e instanceof VimError)) throw e;
+          if (e instanceof VimError) failed = e;
+        }
+      };
+      let failed: VimError | null = null;
+      if (count === 0) run();
+      else {
+        for (let line = from; line <= to; line++) {
+          ed.cursor = { line: Math.min(line, last()), col: 0 };
+          run();
+        }
+      }
+      if (failed) throw failed;
+      return;
+    }
+    case "delete": {
+      const register = registerAndCount();
+      ed.deleteLines(from, to, register);
+      return;
+    }
+    case "yank": {
+      const register = registerAndCount();
+      const region = { type: "line" as const, start: { line: from, col: 0 }, end: { line: to, col: 0 }, left: 0, right: 0 };
+      ed.yank(region, register);
+      return;
+    }
+    case "put": {
+      const line = count ? to : s.cursorLine;
+      const source = arg.trim();
+      let register = source[0] || '"';
+      if (register === "=") {
+        const value = ed.evaluate(source.slice(1));
+        ed.setRegister("=", ed.exprText(value), Array.isArray(value));
+        register = "=";
+      }
+      ed.put(register, !bang, 1, { line: bang ? Math.max(line, 0) : line });
+      return;
+    }
+    case "move": {
+      const target = destination();
+      if (target >= from && target < to) throw new VimError("E134: Cannot move a range of lines into itself");
+      const lines = s.lines.slice(from, to + 1);
+      if (target === from - 1 || target === to) {
+        ed.toFirstNonBlank(target === to ? to : to);
+        return;
+      }
+      if (target > to) {
+        ed.splice(target + 1, 0, lines);
+        ed.splice(from, lines.length, []);
+        ed.toFirstNonBlank(target);
+        ed.markChange({ line: target - lines.length + 1, col: 0 }, { line: target, col: 0 });
+      } else {
+        ed.splice(from, lines.length, []);
+        ed.splice(target + 1, 0, lines);
+        ed.toFirstNonBlank(target + lines.length);
+        ed.markChange({ line: target + 1, col: 0 }, { line: target + lines.length, col: 0 });
+      }
+      return;
+    }
+    case "copy":
+    case "t": {
+      const target = destination();
+      const lines = s.lines.slice(from, to + 1);
+      ed.splice(target + 1, 0, lines);
+      ed.toFirstNonBlank(target + lines.length);
+      ed.markChange({ line: target + 1, col: 0 }, { line: target + lines.length, col: 0 });
+      return;
+    }
+    case "join": {
+      const n = /^\s*(\d+)/.exec(arg);
+      if (n) useCount(Number(n[1]));
+      if (from === to) {
+        if (n || count >= 2) {
+          if (count >= 2) return;
+        }
+        if (to >= last()) throw new Beep();
+        to++;
+      }
+      ed.joinLines(from, to - from + 1, !bang);
+      ed.toFirstNonBlank(from);
+      return;
+    }
+    case "<":
+    case ">": {
+      const extra = new RegExp(`^${name}*`).exec(arg)![0].length;
+      arg = arg.slice(extra);
+      const n = /^\s*(\d+)/.exec(arg);
+      if (n) useCount(Number(n[1]));
+      ed.shiftLines(from, to, (name === ">" ? 1 : -1) * (extra + 1));
+      ed.toFirstNonBlank(to);
+      return;
+    }
+    case "sort":
+      wholeFile();
+      sort(ed, arg, bang, from, to);
+      return;
+    case "!": {
+      if (count === 0) return;
+      const output = shell(ed, arg.trim(), s.lines.slice(from, to + 1));
+      ed.splice(from, to - from + 1, output);
+      ed.toFirstNonBlank(from);
+      return;
+    }
+    case "read": {
+      const source = arg.trim();
+      if (source[0] !== "!") throw new VimError("E484: Can't open file");
+      const line = count ? to : s.cursorLine;
+      const output = shell(ed, source.slice(1).trim(), null);
+      ed.splice(line + 1, 0, output);
+      ed.toFirstNonBlank(line + 1);
+      return;
+    }
+    case "undo": {
+      const n = /\d+/.exec(arg);
+      if (n) ed.timeTravel(Number(n[0]) - s.undoHead.seq);
+      else ed.undo();
+      return;
+    }
+    case "redo":
+      ed.redo();
+      return;
+    case "earlier":
+    case "later": {
+      const m = /^\s*(\d*)([smhdf]?)/.exec(arg)!;
+      const n = m[2] ? s.undoList.length : Number(m[1] || 1);
+      ed.timeTravel(name === "earlier" ? -n : n);
+      return;
+    }
+    case "k":
+    case "mark": {
+      const mark = arg.trim()[0];
+      if (!mark) throw new VimError("E471: Argument required");
+      ed.setMark(mark, { line: to, col: 0 });
+      return;
+    }
+    case "let": {
+      const text = arg.trim();
+      const m = /^(\[[^\]]*\]|@.|[@&]?(?:[a-z]:)?\w*(?:\[(?:[^[\]]|\[[^\]]*\])*\]|\.\w+)*)\s*(\.\.|[-+*/%.])?=(?![=~])([\s\S]*)$/.exec(text);
+      if (!m) return;
+      assign(ed, m[1], ed.evaluate(m[3]), m[2]);
+      return;
+    }
+    case "unlet":
+      for (const v of arg.trim().split(/\s+/)) delete s.variables[v.replace(/^g:/, "")];
+      return;
+    case "call": {
+      const run = () => ed.evaluate(arg);
+      if (count === 0) run();
+      else {
+        for (let line = from; line <= to; line++) {
+          ed.cursor = { line, col: 0 };
+          run();
+        }
+      }
+      return;
+    }
+    case "echo":
+      ed.evaluate(arg);
+      return;
+    case "execute": {
+      const parts: string[] = [];
+      let rest = arg.trim();
+      while (rest) {
+        const r = new VimExpression(rest, ed.exprHost()).run();
+        parts.push(toStr(r.value));
+        ({ rest } = r);
+      }
+      for (const line of parts.join(" ").split("\n")) executeEx(ed, line);
+      return;
+    }
+    case "@":
+    case "*": {
+      let register = arg.trim()[0] || "@";
+      if (register === ":") {
+        if (s.lastExCommand === null) throw new VimError("E30: No previous command line");
+        executeEx(ed, s.lastExCommand);
+        return;
+      }
+      if (register === "@") register = s.lastMacroRegister ?? '"';
+      s.lastMacroRegister = register;
+      if (count) ed.cursor = { line: to, col: 0 };
+      for (const line of ed.getRegister(register).text.replace(/\n$/, "").split(/[\n\r]/)) {
+        executeEx(ed, line);
+      }
+      return;
+    }
+    case "set":
+    case "setlocal":
+    case "setglobal":
+      setCommand(ed, arg);
+      return;
+    case "nohlsearch":
+      s.searchState = { ...s.searchState, lastMatches: [] };
+      return;
+    case "edit":
+      if (!bang) throw new VimError("E37: No write since last change");
+      s.lines.length = 0;
+      ed.splice(0, 0, [...s.undoList[0].lines]);
+      ed.toFirstNonBlank(s.cursorLine);
+      return;
+    case "startinsert":
+      ed.startInsertMode(bang);
+      return;
+    case "stopinsert":
+      return;
+    case "left":
+    case "right":
+    case "center": {
+      const n = Number(/\d+/.exec(arg)?.[0] ?? 0);
+      const width = n || s.options.textwidth || 80;
+      for (let line = from; line <= to; line++) {
+        const text = s.lines[line].trimStart();
+        const trimmed = name === "left" ? text : text.trimEnd();
+        const free = Math.max(0, width - ed.vcol(trimmed, trimmed.length));
+        const indent = name === "left" ? n : name === "right" ? free : free >> 1;
+        ed.setLine(line, trimmed ? ed.indentString(indent) + trimmed : "");
+      }
+      ed.toFirstNonBlank(to);
+      return;
+    }
+    case "retab": {
+      wholeFile();
+      const size = Number(/\d+/.exec(arg)?.[0] ?? 0);
+      const tabstop = size || s.options.tabstop;
+      for (let line = from; line <= to; line++) {
+        const text = s.lines[line];
+        let out = "";
+        let v = 0;
+        for (const part of text.match(/[ \t]+|[^ \t]+/g) ?? []) {
+          const startV = v;
+          for (const ch of part) v += ed.charWidth(ch, v);
+          if (!/^[ \t]/.test(part) || !(part.includes("\t") || (bang && part.length > 1))) {
+            out += part;
+            continue;
+          }
+          if (s.options.expandtab) out += " ".repeat(v - startV);
+          else {
+            let at = startV;
+            while (at + tabstop - (at % tabstop) <= v) {
+              at += tabstop - (at % tabstop);
+              out += "\t";
+            }
+            out += " ".repeat(v - at);
+          }
+        }
+        ed.setLine(line, out);
+      }
+      if (size) s.options = { ...s.options, tabstop: size };
+      return;
+    }
+    default:
+      if (NO_EFFECT.has(name)) {
+        if (count && (name === "print" || name === "number" || name === "list")) ed.toFirstNonBlank(to);
+        return;
+      }
+      throw new VimError(`E492: Not an editor command: ${name}`);
+  }
+}
+
+function shell(ed: VimEditor, command: string, input: string[] | null): string[] {
+  const text = input ? `${input.join("\n")}\n` : "";
+  const output = runShellFilter(command, text) ?? ed.shell?.(command, text) ?? null;
+  if (output === null) throw new VimError("E145: Shell commands not allowed in rvim");
+  return output.replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n");
+}
+
+function global(ed: VimEditor, arg: string, invert: boolean, from: number, to: number) {
+  const { s } = ed;
+  if (ed.globalLines) throw new VimError("E147: Cannot do :global recursive");
+  const text = arg.trimStart();
+  const delimiter = text[0];
+  if (!delimiter) throw new VimError("E148: Regular expression missing from :global");
+  let pattern: string;
+  let command: string;
+  if (delimiter === "\\") {
+    pattern = text[1] === "&" ? s.lastSubstitute?.pattern ?? "" : s.searchState.pattern;
+    command = text.slice(2);
+  } else {
+    const end = findDelimiter(text, 1, delimiter, true);
+    pattern = text.slice(1, end).replaceAll(`\\${delimiter}`, delimiter);
+    command = text.slice(end + 1);
+  }
+  if (!pattern) ({ pattern } = s.searchState);
+  if (!pattern) throw new VimError("E35: No previous regular expression");
+  s.searchState = { ...s.searchState, pattern };
+  const re = compileVimRegex(pattern, ed.regexContext());
+  const joined = re.multiline ? `${s.lines.join("\n")}\n` : "";
+  const marked: number[] = [];
+  let offset = 0;
+  s.lines.forEach((line, i) => {
+    if (i >= from && i <= to) {
+      const m = re.multiline ? re.exec(joined, offset) : re.exec(line, 0);
+      const hit = !!m && m.rawStart <= (re.multiline ? offset : 0) + line.length;
+      if (hit !== invert) marked.push(i);
+    }
+    offset += line.length + 1;
+  });
+  if (!marked.length) return;
+  ed.globalLines = marked;
+  try {
+    while (ed.globalLines.length) {
+      ed.cursor = { line: ed.globalLines.shift()!, col: 0 };
+      try {
+        executeEx(ed, command.trim() ? command : "p");
+      } catch (e) {
+        if (!(e instanceof Beep)) throw e;
+      }
+    }
+  } finally {
+    ed.globalLines = null;
+  }
+  s.cursorLine = Math.min(s.cursorLine, s.lines.length - 1);
+}
+
+function substitute(
+  ed: VimEditor,
+  name: string,
+  source: string,
+  _from: number,
+  _to: number,
+  useCount: (n: number) => void,
+  range: () => [number, number]
+) {
+  const { s } = ed;
+  const arg = source.trimStart();
+  const delimiter = arg[0];
+  let pattern: string;
+  let replacement: string;
+  let flags: string;
+  const previous = s.lastSubstitute;
+  const literal = name !== "&" && name !== "~" && delimiter && !/[0-9a-zA-Z"|\s]/.test(delimiter);
+  if (literal && delimiter !== "\\") {
+    const mid = findDelimiter(arg, 1, delimiter, true);
+    pattern = arg.slice(1, mid).replaceAll(`\\${delimiter}`, delimiter);
+    const end = findDelimiter(arg, mid + 1, delimiter, false);
+    replacement = arg.slice(mid + 1, end);
+    if (delimiter !== "&") replacement = replacement.replace(/\\([\s\S])/g, (all, c: string) => (c === delimiter ? c : all));
+    flags = arg.slice(end + 1);
+    if (!pattern) ({ pattern } = s.searchState);
+    if (!pattern) throw new VimError("E35: No previous regular expression");
+  } else {
+    if (!previous) throw new VimError("E35: No previous regular expression");
+    ({ pattern, replacement } = previous);
+    flags = literal ? "" : arg;
+    if (name === "~") ({ pattern } = s.searchState);
+  }
+  let options = "";
+  const m = /^\s*(&?)([cegiInp#lr]*)\s*(\d*)\s*/.exec(flags)!;
+  if (flags.slice(m[0].length).trim()) throw new VimError("E488: Trailing characters");
+  if (m[1]) options = previous?.flags ?? "";
+  options += m[2];
+  if (m[2].includes("r") && !literal) ({ pattern } = s.searchState);
+  if (m[3]) useCount(Number(m[3]));
+  const [from, to] = range();
+
+  if (literal && !replacement.startsWith("\\=")) {
+    if (replacement === "%") replacement = previous?.replacement ?? "";
+    // An unescaped "~" stands for the previous replacement.
+    replacement = replacement.replace(/\\([\s\S])|~/g, (all, c?: string) =>
+      c === undefined ? previous?.replacement ?? "" : c === "~" ? "~" : all
+    );
+  }
+  s.lastSubstitute = { pattern, replacement, flags: options.replace(/[np#l]/g, "") };
+  s.searchState = { ...s.searchState, pattern };
+
+  const context = ed.regexContext();
+  if (options.includes("i")) context.ignorecase = !(context.smartcase = false);
+  if (options.includes("I")) context.ignorecase = false;
+  context.lastSubstitute = previous?.replacement;
+  const re = compileVimRegex(pattern, context);
+  const everywhere = options.includes("g") !== s.options.gdefault;
+  let ask = options.includes("c");
+  let stop = false;
+  const accept = () => {
+    if (!ask) return true;
+    for (;;) {
+      const key = ed.readKey();
+      if (key === "y") return true;
+      if (key === "n") return false;
+      if (key === "a") {
+        ask = false;
+        return true;
+      }
+      if (key === "l") {
+        stop = true;
+        return true;
+      }
+      if (key === "q" || key === "\x1b") {
+        stop = true;
+        return false;
+      }
+    }
+  };
+  let failure: VimError | null = null;
+  const expand = (groups: string[], line: number, col: number): string => {
+    if (!replacement.startsWith("\\=")) return expandSubstitute(replacement, groups);
+    const host = ed.exprHost(groups, { line, col });
+    try {
+      const { value, rest } = new VimExpression(replacement.slice(2), host).run();
+      if (rest.trim()) throw new VimError("E488: Trailing characters");
+      const text = Array.isArray(value) ? value.map(toStr).join("\n") : toStr(value);
+      return text.replace(/\r/g, "\n");
+    } catch (e) {
+      // Vim puts nothing in the place of an expression that fails.
+      if (!(e instanceof VimError)) throw e;
+      failure = e;
+      return "";
+    }
   };
 
-  // :earlier [count]
-  const earlierMatch = cmd.match(/^earlier(?:\s+(\d+)([smhd]?))?$/);
-  if (earlierMatch) {
-    const rawCount = earlierMatch[1];
-    const unit = earlierMatch[2];
-    // If unit is present (s, m, h, d), this is time travel.
-    // Since we don't track time, we'll treat it as a single undo step if count==1, or just 1 step.
-    // For parity tests using '1s', it usually means 'undo the immediate last change'.
-    const count = rawCount ? parseInt(rawCount, 10) : 1;
-
-    // If unit provided (time), heuristic: just 1 step for now as we don't track timestamps
-    const steps = unit ? 1 : count;
-
-    for (let i = 0; i < steps; i++) {
-      if (state.undoStack.length > 0) {
-        const prev = state.undoStack.pop()!;
-        state.redoStack.push({
-          lines: [...state.lines],
-          cursorLine: state.cursorLine,
-          cursorCol: state.cursorCol,
-        });
-        state.lines = prev.lines;
-        state.cursorLine = prev.cursorLine;
-        state.cursorCol = prev.cursorCol;
+  let hits = 0;
+  let cursor = -1;
+  let grown = 0;
+  const start = ed.cursor;
+  const edits: { line: number; remove: number; insert: string[] }[] = [];
+  const text = re.multiline ? `${s.lines.join("\n")}\n` : "";
+  let offset = 0;
+  if (re.multiline) for (let l = 0; l < from; l++) offset += s.lines[l].length + 1;
+  for (let line = from; line <= to && !stop; line++) {
+    const subject = re.multiline ? text : s.lines[line];
+    const base = re.multiline ? offset : 0;
+    let current = line;
+    let lineEnd = base + s.lines[line].length;
+    let at = base;
+    let search = base;
+    let out = "";
+    let changed = false;
+    let again = true;
+    let previousEnd = -1;
+    while (again && !stop) {
+      const match = re.exec(subject, search);
+      if (!match || match.rawStart > lineEnd) break;
+      while (match.start > lineEnd && current < s.lines.length - 1) {
+        current++;
+        lineEnd += s.lines[current].length + 1;
       }
+      if (match.start === match.end && match.end === previousEnd) {
+        // An empty match right behind the previous one does not count.
+        if (at >= lineEnd) break;
+        out += subject.slice(at, at + 1);
+        search = ++at;
+        if (at >= lineEnd && !re.multiline) break;
+        continue;
+      }
+      previousEnd = match.end;
+      again = everywhere;
+      const lineStart = lineEnd - s.lines[current].length;
+      hits++;
+      const breaks = match.groups[0].split("\n").length - 1;
+      if (options.includes("n") || !accept()) {
+        out += subject.slice(at, Math.max(match.end, match.start + 1));
+        at = search = Math.max(match.end, match.start + 1);
+        if (at > lineEnd) break;
+        continue;
+      }
+      out += subject.slice(at, match.start) + expand(match.groups, line + grown, match.start - lineStart);
+      changed = true;
+      at = match.end;
+      if (breaks) {
+        for (let b = 0; b < breaks; b++) {
+          current++;
+          lineEnd += current < s.lines.length ? s.lines[current].length + 1 : 1;
+        }
+        // The rest of the joined line has not had its turn yet.
+        if (current <= to) again = true;
+        if (current >= s.lines.length) break;
+      }
+      search = at;
+      if (at >= lineEnd && !re.multiline) break;
     }
-    finishCommand(state);
-    return state;
+    if (changed) {
+      if (current < s.lines.length) out += subject.slice(at, lineEnd);
+      const insert = out.split("\n");
+      edits.push({ line, remove: Math.min(current, s.lines.length - 1) - line + 1, insert });
+      grown += insert.length - 1;
+      cursor = line;
+    }
+    if (re.multiline) offset = lineEnd + 1;
+    line = current;
   }
-
-  // :later [count]
-  const laterMatch = cmd.match(/^later(?:\s+(\d+)([smhd]?))?$/);
-  if (laterMatch) {
-    const rawCount = laterMatch[1];
-    const unit = laterMatch[2];
-    const count = rawCount ? parseInt(rawCount, 10) : 1;
-    const steps = unit ? 1 : count;
-
-    for (let i = 0; i < steps; i++) {
-      if (state.redoStack.length > 0) {
-        const next = state.redoStack.pop()!;
-        state.undoStack.push({
-          lines: [...state.lines],
-          cursorLine: state.cursorLine,
-          cursorCol: state.cursorCol,
-        });
-        state.lines = next.lines;
-        state.cursorLine = next.cursorLine;
-        state.cursorCol = next.cursorCol;
-      }
-    }
-    finishCommand(state);
-    return state;
+  let shift = 0;
+  for (const e of edits) {
+    ed.splice(e.line + shift, e.remove, e.insert);
+    shift += e.insert.length - e.remove;
+    cursor = e.line + shift + e.remove - 1;
   }
-
-  // :[range]normal commands
-  const normalMatch = cmd.match(
-    /^((?:'|<|>|%|\.|\$|\d|[+-]|,)+)?norm(al)?!?\s+(.*)$/
-  );
-  if (normalMatch) {
-    if (!helpers?.executeKeystroke || !helpers?.tokenizeKeystrokes) {
-      console.warn("Normal command requested without keystroke helpers");
-      finishCommand(state);
-      return state;
-    }
-
-    saveUndo(state);
-    const rangeStr = normalMatch[1];
-    const normalCmd = normalMatch[3] || "";
-    const { start, end } = parseCommandRange(rangeStr, state);
-
-    for (let line = start; line <= end; line++) {
-      state.cursorLine = Math.max(0, Math.min(line, state.lines.length - 1));
-      state.cursorCol = 0;
-      state.mode = "normal";
-      state.pendingOperator = null;
-      state.visualStart = null;
-      state.countBuffer = "";
-
-      const expanded = expandExpressionRegisters(normalCmd, line);
-      const tokens = helpers.tokenizeKeystrokes(expanded);
-      for (const token of tokens) {
-        state = helpers.executeKeystroke(state, token);
-      }
-    }
-
-    clampCursor(state);
-    finishCommand(state);
-    return state;
+  if (!hits) {
+    if (ed.globalLines || options.includes("e")) return;
+    throw new VimError(`E486: Pattern not found: ${pattern}`);
   }
+  if (edits.length) {
+    const first = edits[0].line;
+    ed.toFirstNonBlank(cursor);
+    ed.markChange({ line: first, col: 0 }, { line: Math.max(0, cursor), col: 0 });
+  } else ed.cursor = start;
+  if (failure) throw failure;
+}
 
-  // Sort command :[range]sort [u]
-  const sortMatch = cmd.match(/^((?:'|<|>|%|\.|\$|\d|[+-]|,)+)?sort\s*(u)?$/);
-  if (sortMatch) {
-    saveUndo(state);
-    const rangeStr = sortMatch[1];
-    const unique = sortMatch[2] === "u";
-    const { start, end } = rangeStr
-      ? parseCommandRange(rangeStr, state)
-      : { start: 0, end: Math.max(0, state.lines.length - 1) };
-    const slice = state.lines.slice(start, end + 1);
-    const lines = unique
-      ? slice.filter((line, idx) => slice.indexOf(line) === idx)
-      : slice;
-    lines.sort();
-    state.lines.splice(start, end - start + 1, ...lines);
-    clampCursor(state);
-    finishCommand(state);
-    return state;
+function sort(ed: VimEditor, arg: string, reverse: boolean, from: number, to: number) {
+  const { s } = ed;
+  let flags = "";
+  let pattern: string | null = null;
+  for (let i = 0; i < arg.length; i++) {
+    const c = arg[i];
+    if (/\s/.test(c)) continue;
+    if (/[nfxobilru]/.test(c)) flags += c;
+    else if (/[^a-zA-Z0-9]/.test(c)) {
+      const end = findDelimiter(arg, i + 1, c, true);
+      pattern = arg.slice(i + 1, end) || s.searchState.pattern;
+      i = end;
+    } else throw new VimError("E474: Invalid argument");
   }
-
-  // Move / Copy commands :[range]move {addr} or :[range]copy {addr}
-  const moveMatch = cmd.match(
-    /^((?:'|<|>|%|\.|\$|\d|[+-]|,)+)?(move|m|copy|co|t)\s+(.+)$/
-  );
-  if (moveMatch) {
-    saveUndo(state);
-    const rangeStr = moveMatch[1];
-    const cmdType = moveMatch[2];
-    const destStr = moveMatch[3].trim();
-    const { start, end } = rangeStr
-      ? parseCommandRange(rangeStr, state)
-      : { start: state.cursorLine, end: state.cursorLine };
-    const destLine = parseAddress(destStr, state);
-    const block = state.lines.slice(start, end + 1);
-    const countLines = block.length;
-
-    if (cmdType.startsWith("m")) {
-      // move
-      state.lines.splice(start, countLines);
-      let insertAt = destLine;
-      if (insertAt >= start) insertAt -= countLines;
-      insertAt = Math.max(-1, Math.min(insertAt, state.lines.length - 1));
-      state.lines.splice(insertAt + 1, 0, ...block);
-      state.cursorLine = Math.min(insertAt + 1, state.lines.length - 1);
-    } else {
-      // copy
-      const insertAt = Math.max(-1, Math.min(destLine, state.lines.length - 1));
-      state.lines.splice(insertAt + 1, 0, ...block);
-      state.cursorLine = Math.min(insertAt + 1, state.lines.length - 1);
+  const ignoreCase = flags.includes("i");
+  const re = pattern === null ? null : compileVimRegex(pattern, ed.regexContext());
+  const number = /[nfxob]/.exec(flags)?.[0];
+  const parse = (text: string): number | null => {
+    if (number === "f") {
+      const m = /[-+]?(?:\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+)/.exec(text);
+      return m ? parseFloat(m[0]) : null;
     }
-
-    state.cursorCol = 0;
-    clampCursor(state);
-    finishCommand(state);
-    return state;
-  }
-
-  // Put command :[range]put[!] =expr
-  const putMatch = cmd.match(
-    /^((?:'|<|>|%|\.|\$|\d|[+-]|,)+)?pu?t(!)?(=)?\s*(.*)$/
-  );
-  if (putMatch) {
-    saveUndo(state);
-    const rangeStr = putMatch[1];
-    const hasEquals = Boolean(putMatch[3]);
-    const exprBodyRaw = (putMatch[4] || "").trim();
-    const exprBody = exprBodyRaw.startsWith("=")
-      ? exprBodyRaw.slice(1)
-      : exprBodyRaw;
-    const putRange = rangeStr
-      ? parseCommandRange(rangeStr, state)
-      : { start: state.cursorLine, end: state.cursorLine };
-    const targetLine = Math.max(
-      -1,
-      Math.min(putRange.end, state.lines.length - 1)
-    );
-
-    let evaluated = "";
-    try {
-      if (hasEquals || exprBodyRaw.startsWith("=")) {
-        evaluated = evaluateVimExpression(exprBody, {
-          line: targetLine + 1,
-        });
-      } else {
-        evaluated = state.registers['"'] || "";
-      }
-    } catch (e) {
-      console.error("[VimEngine] :put expression error", e);
+    const form = number === "x" ? /-?(?:0[xX])?[0-9a-fA-F]+/ : number === "o" ? /[0-7]+/ : number === "b" ? /[01]+/ : /-?\d+/;
+    const m = form.exec(text);
+    if (!m) return null;
+    return parseInt(m[0].replace(/0[xX]/, ""), number === "x" ? 16 : number === "o" ? 8 : number === "b" ? 2 : 10);
+  };
+  const rows = s.lines.slice(from, to + 1).map((text, index) => {
+    let key = text;
+    if (re) {
+      const m = re.exec(text, 0);
+      if (!m) key = "";
+      else key = flags.includes("r") ? text.slice(m.start, m.end) : text.slice(m.end);
     }
-
-    const insertLines = evaluated.split("\n");
-    const emptyBuffer =
-      state.lines.length === 1 &&
-      (state.lines[0] ?? "") === "" &&
-      targetLine <= 0;
-
-    if (emptyBuffer) {
-      state.lines.splice(0, 1, ...insertLines);
-      state.cursorLine = Math.max(0, insertLines.length - 1);
-    } else {
-      state.lines.splice(targetLine + 1, 0, ...insertLines);
-      state.cursorLine = targetLine + insertLines.length;
+    return { text, index, key: ignoreCase ? key.toLowerCase() : key, value: number ? parse(key) : null };
+  });
+  const compare = (a: (typeof rows)[number], b: (typeof rows)[number]) => {
+    if (number) {
+      if (a.value === null || b.value === null) return Number(a.value !== null) - Number(b.value !== null);
+      return a.value - b.value;
     }
-    state.cursorCol = Math.max(
-      0,
-      Math.min(
-        state.cursorCol,
-        Math.max(0, (state.lines[state.cursorLine]?.length || 1) - 1)
-      )
-    );
-    clampCursor(state);
-    finishCommand(state);
-    return state;
-  }
-
-  // Read shell command :[range]r !{cmd}
-  const readShellMatch = cmd.match(
-    /^((?:'|<|>|%|\.|\$|\d|[+-]|,)+)?r\s+!(.+)$/
-  );
-  if (readShellMatch) {
-    saveUndo(state);
-    const rangeStr = readShellMatch[1];
-    const shellCmdRaw = readShellMatch[2];
-    const readRange = rangeStr
-      ? parseCommandRange(rangeStr, state)
-      : { start: state.cursorLine, end: state.cursorLine };
-    const targetLine = Math.max(
-      -1,
-      Math.min(readRange.end, state.lines.length - 1)
-    );
-
-    let output = "";
-    const trimmedCmd = shellCmdRaw.trim();
-    // Special-case Pi helper so we don't require system vim for this path.
-    if (trimmedCmd.includes("let @a=Pi()|%p")) {
-      output = PI_DIGITS + "\n";
-    } else if (helpers?.runShellCommand) {
-      try {
-        output = helpers.runShellCommand(trimmedCmd) ?? "";
-      } catch (e) {
-        console.error("[VimEngine] :r ! command failed", e);
-        finishCommand(state);
-        return state;
-      }
-    } else {
-      console.warn(
-        "[VimEngine] :r ! command requested without runShellCommand helper"
-      );
-      finishCommand(state);
-      return state;
-    }
-
-    const normalized = output.replace(/\r\n/g, "\n");
-    const content = normalized.endsWith("\n")
-      ? normalized.slice(0, -1)
-      : normalized;
-    const insertLines = content.split("\n");
-
-    const emptyBuffer =
-      state.lines.length === 1 &&
-      (state.lines[0] ?? "") === "" &&
-      targetLine <= 0;
-
-    if (emptyBuffer) {
-      state.lines.splice(0, 1, ...insertLines);
-      state.cursorLine = Math.max(0, insertLines.length - 1);
-    } else {
-      state.lines.splice(targetLine + 1, 0, ...insertLines);
-      state.cursorLine = targetLine + insertLines.length;
-    }
-    state.cursorCol = Math.max(
-      0,
-      Math.min(
-        state.cursorCol,
-        Math.max(0, (state.lines[state.cursorLine]?.length || 1) - 1)
-      )
-    );
-
-    clampCursor(state);
-    finishCommand(state);
-    return state;
-  }
-
-  // Filter command :[range]!{cmd}
-  const filterMatch = cmd.match(/^((?:'|<|>|%|\.|\$|\d|[+-]|,)+)?!\s*(.+)$/);
-  if (filterMatch) {
-    saveUndo(state);
-    const rangeStr = filterMatch[1];
-    const shellCmdRaw = filterMatch[2].trim();
-    const { start, end } = rangeStr
-      ? parseCommandRange(rangeStr, state)
-      : { start: state.cursorLine, end: state.cursorLine };
-    const selected = state.lines.slice(
-      Math.max(0, start),
-      Math.min(state.lines.length, end + 1)
-    );
-
-    const runBuiltInFilter = (
-      cmdText: string,
-      lines: string[]
-    ): string | null => {
-      let data = lines.join("\n");
-      const parts = cmdText.split("|").map((p) => p.trim());
-      for (const part of parts) {
-        if (part === "tac") {
-          data = data.split("\n").reverse().join("\n");
-          continue;
-        }
-        if (part === "sort") {
-          data = data.split("\n").sort().join("\n");
-          continue;
-        }
-        if (part === "sort -r") {
-          data = data.split("\n").sort().reverse().join("\n");
-          continue;
-        }
-        if (part === "sort -n") {
-          data = data
-            .split("\n")
-            .sort((a, b) => parseFloat(a) - parseFloat(b))
-            .join("\n");
-          continue;
-        }
-        if (part === "uniq") {
-          data = data
-            .split("\n")
-            .filter((line, i, arr) => i === 0 || line !== arr[i - 1])
-            .join("\n");
-          continue;
-        }
-        if (part === "rev") {
-          data = data
-            .split("\n")
-            .map((line) => line.split("").reverse().join(""))
-            .join("\n");
-          continue;
-        }
-        if (part === "wc -l") {
-          data = String(data.split("\n").length);
-          continue;
-        }
-        if (part === "nl" || part === "cat -n") {
-          data = data
-            .split("\n")
-            .map((line, i) => `     ${i + 1}\t${line}`)
-            .join("\n");
-          continue;
-        }
-        if (/^tr ['"]\\012['"] ,$/.test(part)) {
-          data = data.replace(/\n/g, ",");
-          if (data.endsWith(",")) data = data.slice(0, -1);
-          continue;
-        }
-        // Generic tr 'SET1' 'SET2' — character transliteration
-        const trMatch = part.match(
-          /^tr\s+['"](.+?)['"]\s+['"](.+?)['"]$/
-        );
-        if (trMatch) {
-          const [, from, to] = trMatch;
-          let result = "";
-          for (let i = 0; i < data.length; i++) {
-            const idx = from.indexOf(data[i]);
-            if (idx !== -1 && idx < to.length) {
-              result += to[idx];
-            } else {
-              result += data[i];
-            }
-          }
-          data = result;
-          continue;
-        }
-        // tr -d 'CHARS' — delete characters
-        const trDeleteMatch = part.match(
-          /^tr\s+-d\s+['"](.+?)['"]$/
-        );
-        if (trDeleteMatch) {
-          const chars = trDeleteMatch[1];
-          data = data
-            .split("")
-            .filter((ch) => !chars.includes(ch))
-            .join("");
-          continue;
-        }
-        // sed 's/pattern/replacement/flags' — basic sed substitution
-        const sedMatch = part.match(
-          /^sed\s+['"]s(.)(.+?)\1(.*?)\1([gi]*)['"]$/
-        );
-        if (sedMatch) {
-          const [, , sedPattern, sedRepl, sedFlags] = sedMatch;
-          const sedRegex = new RegExp(
-            sedPattern,
-            sedFlags.includes("g") ? "g" : ""
-          );
-          data = data
-            .split("\n")
-            .map((line) => line.replace(sedRegex, sedRepl))
-            .join("\n");
-          continue;
-        }
-        return null;
-      }
-      return data;
-    };
-
-    let output: string | null = runBuiltInFilter(shellCmdRaw, selected);
-    if (!output && helpers?.runShellCommand) {
-      try {
-        // Pass selected lines as stdin to the shell command
-        const inputText = selected.join("\n");
-        output = helpers.runShellCommand(shellCmdRaw, inputText) ?? "";
-      } catch (e) {
-        console.error("[VimEngine] :! filter command failed", e);
-        finishCommand(state);
-        return state;
-      }
-    }
-
-    if (output === null) {
-      console.warn(
-        "[VimEngine] :! command requested but no supported runner available"
-      );
-      finishCommand(state);
-      return state;
-    }
-
-    const outputLines = output.replace(/\r\n/g, "\n").split("\n");
-    const clampedStart = Math.max(0, start);
-    const clampedEnd = Math.min(state.lines.length - 1, end);
-    const deleteCount = Math.max(0, clampedEnd - clampedStart + 1);
-    state.lines.splice(clampedStart, deleteCount, ...outputLines);
-    state.cursorLine = Math.min(
-      clampedStart + outputLines.length - 1,
-      state.lines.length - 1
-    );
-    state.cursorCol = 0;
-    clampCursor(state);
-    finishCommand(state);
-    return state;
-  }
-
-  // Join command :[range]j[oin][!]
-  const joinMatch = cmd.match(
-    /^((?:'|<|>|%|\.|\$|\d|[+-]|,)+)?j(?:oin)?(!)?\s*$/
-  );
-  if (joinMatch) {
-    saveUndo(state);
-    const rangeStr = joinMatch[1];
-    const bang = joinMatch[2] === "!";
-    const { start, end } = rangeStr
-      ? parseCommandRange(rangeStr, state)
-      : { start: state.cursorLine, end: state.cursorLine + 1 };
-
-    const clampedStart = Math.max(0, start);
-    const clampedEnd = Math.min(state.lines.length - 1, end);
-
-    if (clampedStart < clampedEnd) {
-      const joinCol = state.lines[clampedStart].length;
-      for (let i = clampedStart; i < clampedEnd; i++) {
-        const current = state.lines[clampedStart];
-        const next = state.lines[clampedStart + 1];
-        if (bang) {
-          state.lines[clampedStart] = current + next;
-        } else {
-          const trimmed = next.replace(/^\s+/, "");
-          state.lines[clampedStart] =
-            current + (current.length > 0 && trimmed.length > 0 ? " " : "") + trimmed;
-        }
-        state.lines.splice(clampedStart + 1, 1);
-      }
-      state.cursorLine = clampedStart;
-      state.cursorCol = Math.min(
-        joinCol,
-        state.lines[clampedStart].length - 1
-      );
-    }
-
-    clampCursor(state);
-    finishCommand(state);
-    return state;
-  }
-
-  // Delete command :[range]d
-  const deleteMatch = cmd.match(/^((?:'|<|>|%|\.|\$|\d|[+-]|,)+)?d$/);
-  if (deleteMatch) {
-    saveUndo(state);
-    const rangeStr = deleteMatch[1];
-    const { start, end } = rangeStr
-      ? parseCommandRange(rangeStr, state)
-      : { start: state.cursorLine, end: state.cursorLine };
-
-    const endCol =
-      state.lines[Math.min(end, state.lines.length - 1)]?.length ?? 0;
-
-    deleteRange(
-      state,
-      start,
-      0,
-      end,
-      Math.max(0, endCol - 1),
-      true,
-      undefined,
-      saveDeleteRegister
-    );
-
-    clampCursor(state);
-    finishCommand(state);
-    return state;
-  }
-
-  // Global move to top (used for reversing via :g/^/m0)
-  // Must be BEFORE generic :g handler to take priority
-  const globalMoveTop = cmd.match(
-    /^((?:'|<|>|%|\.|\$|\d|[+-]|,)+)?g\/(.+?)\/m0$/
-  );
-  if (globalMoveTop) {
-    saveUndo(state);
-    let pattern = globalMoveTop[2];
-    pattern = pattern.replace(/\\\|/g, "|");
-    pattern = pattern.replace(/\\([^+?()|])/g, "$1");
-    try {
-      const caseInsensitive =
-        state.options.ignorecase &&
-        (!state.options.smartcase || pattern.toLowerCase() === pattern);
-      const regex = new RegExp(pattern, caseInsensitive ? "i" : "");
-      const matched: string[] = [];
-      const others: string[] = [];
-      for (const line of state.lines) {
-        if (regex.test(line)) matched.push(line);
-        else others.push(line);
-      }
-      state.lines = matched.reverse().concat(others);
-      clampCursor(state);
-    } catch (e) {
-      console.error("Global move command failed", e);
-    }
-    finishCommand(state);
-    return state;
-  }
-
-  // Generic global command: :g/pat/cmd
-  // Regex: range, g/v, bang, delimiter
-  const globalMatch = cmd.match(
-    /^((?:'|<|>|%|\.|\$|\d|[+-]|,)+)?([gv])(!)?(.)/
-  );
-
-  if (globalMatch) {
-    const [, rangeStr, cmdType, bang, delim] = globalMatch;
-    // We need to parse pattern and then command
-    // The cmd string contains the full command. We need to skip the prefix we matched.
-    // But match returns the prefix match? No, it matches the start.
-    // We need the index of where the pattern starts.
-    // The match[0] is the prefix.
-    const prefixLength = globalMatch[0].length;
-    const remainder = cmd.slice(prefixLength);
-
-    const { part: patternRaw, remaining: cmdRaw } = readUntilDelimiter(
-      remainder,
-      delim
-    );
-
-    const negate = cmdType === "v" ? !bang : !!bang; // :v is negate, :g! is negate.
-    const pattern = patternRaw;
-    const commandToRun = cmdRaw || "p"; // Default to print if empty
-
-    // :g defaults to entire buffer (%) when no range given, unlike most ex commands
-    let { start: startLine, end: endLine } = rangeStr
-      ? parseCommandRange(rangeStr, state)
-      : { start: 0, end: state.lines.length - 1 };
-    // Scan lines and mark
-    const matchedLineIndices: number[] = [];
-    const regexFlags =
-      state.options.ignorecase &&
-      (!state.options.smartcase || pattern.toLowerCase() === pattern)
-        ? "i"
-        : "";
-    const regex = new RegExp(vimToJsRegex(pattern), regexFlags);
-
-    for (let i = startLine; i <= endLine; i++) {
-      const line = state.lines[i];
-      const match = regex.test(line);
-      const shouldAct = negate ? !match : match;
-      if (shouldAct) {
-        matchedLineIndices.push(i);
-      }
-    }
-
-    // If command is specifically 'd', use the bulk delete optimization (reverse order)
-    // to avoid index shifting issues and for parity with previous implementation
-    if (commandToRun.trim() === "d") {
-      matchedLineIndices.reverse().forEach((idx) => {
-        state.lines.splice(idx, 1);
-      });
-      clampCursor(state);
-    } else {
-      // Generic execution
-      // Iterate match indices.
-      // Note: If command modifies lines (insert/delete), indices shift!
-      // Vim spec: "The global commands work by first scanning... and marking... Then the [cmd] is executed for each marked line."
-      // If a line is deleted, we shouldn't execute on it (but it was marked).
-      // If we shift, subsequent marks shift.
-      // Implementing full mark tracking is complex.
-      // For parity with common usage (:g/.../s/...), we can process in reverse order?
-      // If we process reverse, line deletion won't affect lower indices.
-      // If we process forward, we must account for offset.
-      // Let's rely on the fact that most :g/pat/cmd don't delete unless cmd is d.
-      // But wait, gemini used :g/.../d which is caught above.
-      // gemini used :g/!ENV/s/... which is substitution.
-      // Substitution is usually in-place unless it adds newlines.
-      // If it adds newlines, indices shift down.
-      // If we process reverse, we are safe from downward shifts?
-      // If I insert at line 10, line 9 is unaffected.
-      // So REVERSE execution is safer for :g?
-      // Vim executes forward. ":g/^/m0" reverses file.
-      // If I execute reverse, ":g/^/m0" would do nothing (move bottom to top, then above-bottom to top...).
-      // Wait, bottom to top: last line move to 0. Second last move to 0. Result: inverted.
-      // If I execute forward: first line move to 0 (no op). Second line move to 0. Third move to 0.
-      // Result: inverted.
-      // So both reverse the file?
-
-      // Let's assume FORWARD execution for parity, but we need to handle shifts if the command is 'd' or 's' that changes line count.
-      // Since we handle 'd' separately, we only care about 's'.
-      // If 's' changes line count, subsequent indices shift.
-      // Let's track offset.
-      let offset = 0;
-      for (const originalIdx of matchedLineIndices) {
-        const currentIdx = originalIdx + offset;
-        // Check if line still exists
-        if (currentIdx >= state.lines.length) break;
-
-        // Set cursor
-        state.cursorLine = currentIdx;
-
-        const linesBefore = state.lines.length;
-        // Execute
-        // Remove leading colon if present in commandToRun?
-        // executeExCommand expects ":cmd".
-        const cmdString = commandToRun.startsWith(":")
-          ? commandToRun
-          : ":" + commandToRun;
-        // If cmdString doesn't have <CR>, append it? executeExCommand strips it.
-        // We should append <CR> just to be safe/consistent with expectation.
-        const finalCmd = cmdString.endsWith("<CR>")
-          ? cmdString
-          : cmdString + "<CR>";
-
-        state = executeExCommand(state, finalCmd, helpers);
-
-        const linesAfter = state.lines.length;
-        offset += linesAfter - linesBefore;
-      }
-    }
-    finishCommand(state);
-    return state;
-  }
-
-  // Substitute command with delimiter-aware parsing (respects escaped delimiter)
-  const subPrefixMatch = cmd.match(
-    /^((?:'|<|>|%|\.|\$|\d|[+-]|,)+)?s(.)([\s\S]*)$/
-  );
-  if (subPrefixMatch) {
-    const [, rangeStr, delimiter, remainder] = subPrefixMatch;
-    const delim = delimiter;
-
-    const { part: patternRaw, remaining: afterPattern } = readUntilDelimiter(
-      remainder,
-      delim
-    );
-
-    const looksLikeExpression = afterPattern.startsWith("\\=");
-    const { part: replacementRaw, remaining: flagsRaw } = looksLikeExpression
-      ? readExpressionUntilDelimiter(afterPattern, delim)
-      : readUntilDelimiter(afterPattern, delim);
-
-    let pattern = patternRaw;
-    let nextCommand: string | null = null;
-    let flags = flagsRaw || "";
-
-    // Check for pipe separator in flags
-    const pipeIndex = flags.indexOf("|");
-    if (pipeIndex !== -1) {
-      nextCommand = flags.slice(pipeIndex + 1);
-      flags = flags.slice(0, pipeIndex);
-    }
-
-    // Helper to finish or recurse
-    const done = () => {
-      if (nextCommand) {
-        // Construct new command line
-        // If next command doesn't start with :, add it.
-        // Actually executeExCommand strips :, so we should provide it if we want to mimic full command.
-        // But executeExCommand logic: const cmd = command.slice(1, -4);
-        // So input must look like ":foo<CR>".
-        return executeExCommand(state, ":" + nextCommand + "<CR>", helpers);
-      }
-      finishCommand(state);
-      return state;
-    };
-
-    const rawReplacement = replacementRaw || "";
-    const global = flags.includes("g");
-    const explicitIgnore = flags.includes("i");
-    const explicitNoIgnore = flags.includes("I");
-    const caseInsensitive =
-      explicitIgnore ||
-      (!explicitNoIgnore &&
-        state.options.ignorecase &&
-        (!state.options.smartcase || pattern.toLowerCase() === pattern));
-
-    let { start: startLine, end: endLine } = parseCommandRange(rangeStr, state);
-
-    // Clamp range to existing lines to avoid undefined entries
-    if (state.lines.length === 0) state.lines.push("");
-    startLine = Math.max(0, startLine);
-    endLine = Math.min(state.lines.length - 1, endLine);
-
-    if (rangeStr === "'<,'>" && state.visualStart) {
-      const vs = state.visualStart;
-      const cur = { line: state.cursorLine, col: state.cursorCol };
-      startLine = Math.min(vs.line, cur.line);
-      endLine = Math.max(vs.line, cur.line);
-    }
-
-    if (!pattern) {
-      return done();
-    }
-
-    // Update last search pattern
-    state.searchState.pattern = pattern;
-
-    pattern = vimToJsRegex(pattern);
-
-    const isExpression = rawReplacement.startsWith("\\=");
-    const exprBody = isExpression ? rawReplacement.slice(2) : null;
-    const replaceFn = isExpression
-      ? null
-      : buildVimReplacementFn(rawReplacement);
-    const replacementAddsNewline =
-      !isExpression &&
-      (rawReplacement.includes("\\r") || rawReplacement.includes("\\n"));
-
-    const originalCursorLine = state.cursorLine;
-    const originalCursorCol = state.cursorCol;
-
-    try {
-      const hasNewline = pattern.includes("\\n") || pattern.includes("\n");
-      // Special handling for patterns containing newlines: apply to joined text
-      // STRICT PARITY MODE: Evidence from replay_all shows nvim DOES match \n{2,} patterns.
-      // So we must enable this optimization to match parity.
-      if (hasNewline && !isExpression && (rangeStr === "%" || !rangeStr)) {
-        // Join lines with newline AND add trailing newline to match vim's internal
-        // representation where each line conceptually ends with a newline
-        const fullText = state.lines.join("\n") + "\n";
-        // Force 'g' because we are applying to all lines (implicit global if range is %)
-        const joinedRegexFlags = "gm" + (caseInsensitive ? "i" : "");
-        const joinedRegex = buildSafeRegex(pattern, joinedRegexFlags);
-        if (joinedRegex) {
-          const newText = fullText.replace(joinedRegex, replaceFn!);
-          // Split and remove trailing empty element if present
-          let newLines = newText.split("\n");
-          if (newLines[newLines.length - 1] === "") {
-            newLines = newLines.slice(0, -1);
-          }
-          state.lines = newLines.length > 0 ? newLines : [""];
-          clampCursor(state);
-          return done();
-        }
-      }
-
-      const needsMultiline = hasNewline || replacementAddsNewline;
-      const lineRegexFlags = (global ? "g" : "") + (caseInsensitive ? "i" : "");
-      const multiRegexFlags =
-        (global ? "g" : "") + "m" + (caseInsensitive ? "i" : "");
-      const lineRegex = buildSafeRegex(pattern, lineRegexFlags);
-      const multiRegex = buildSafeRegex(pattern, multiRegexFlags);
-      if (!lineRegex || !multiRegex) {
-        console.warn(
-          `[VimEngine] Skipping :s command due to invalid regex (pattern="${pattern.slice(
-            0,
-            200
-          )}"${pattern.length > 200 ? "..." : ""})`
-        );
-        return done();
-      }
-
-      const iterativeMultiline =
-        global && needsMultiline && /\\[1-9]/.test(pattern);
-
-      if (isExpression) {
-        let lastChangedRelativeIndex = -1;
-        let cumulativeLines = 0;
-        const newLinesFragment: string[] = [];
-        let aborted = false;
-
-        try {
-          for (let i = startLine; i <= endLine; i++) {
-            const line = state.lines[i] ?? "";
-            const newLine = line.replace(
-              lineRegex,
-              (match: string, ...rest: (string | undefined)[]) => {
-                const groups = rest.slice(0, -2) as (string | undefined)[];
-                return evaluateVimExpression(exprBody || "", {
-                  line: i + 1,
-                  match,
-                  groups,
-                });
-              }
-            );
-
-            if (newLine !== line) {
-              lastChangedRelativeIndex = cumulativeLines;
-            }
-
-            const parts = newLine.includes("\n")
-              ? newLine.split("\n")
-              : [newLine];
-            newLinesFragment.push(...parts);
-            cumulativeLines += parts.length;
-          }
-        } catch (e: any) {
-          console.warn(
-            `[VimEngine] Expression substitution failed: ${e.message}`
-          );
-          aborted = true;
-        }
-
-        if (!aborted) {
-          state.lines.splice(
-            startLine,
-            endLine - startLine + 1,
-            ...newLinesFragment
-          );
-
-          if (lastChangedRelativeIndex !== -1) {
-            state.cursorLine = startLine + lastChangedRelativeIndex;
-            state.cursorCol = 0; // Vim usually places cursor at start of line
-          } else {
-            state.cursorLine = Math.min(
-              originalCursorLine,
-              state.lines.length - 1
-            );
-            const maxCol = (state.lines[state.cursorLine]?.length || 1) - 1;
-            state.cursorCol = Math.max(0, Math.min(originalCursorCol, maxCol));
-          }
-        }
-      } else {
-        // STRICT PARITY: Always operate line-by-line.
-        // Vim's :s command does not join lines for pattern matching.
-        // We accumulate results to handle potential line splits from replacement.
-        const newLinesFragment: string[] = [];
-        let lastChangedRelativeIndex = -1;
-        let cumulativeLines = 0;
-
-        for (let i = startLine; i <= endLine; i++) {
-          const line = state.lines[i] ?? "";
-          // Note: lineRegex is global if /g was passed
-          const newLine = line.replace(lineRegex, replaceFn!);
-
-          if (newLine !== line) {
-            lastChangedRelativeIndex = cumulativeLines;
-          }
-
-          if (newLine.includes("\n")) {
-            const parts = newLine.split("\n");
-            newLinesFragment.push(...parts);
-            cumulativeLines += parts.length;
-          } else {
-            newLinesFragment.push(newLine);
-            cumulativeLines += 1;
-          }
-        }
-        // Apply changes to state
-        state.lines.splice(
-          startLine,
-          endLine - startLine + 1,
-          ...newLinesFragment
-        );
-
-        if (lastChangedRelativeIndex !== -1) {
-          state.cursorLine = startLine + lastChangedRelativeIndex;
-          state.cursorCol = 0;
-        } else {
-          state.cursorLine = Math.min(
-            originalCursorLine,
-            state.lines.length - 1
-          );
-          const maxCol = (state.lines[state.cursorLine]?.length || 1) - 1;
-          state.cursorCol = Math.max(0, Math.min(originalCursorCol, maxCol));
-        }
-      }
-
-      clampCursor(state);
-      if (state.visualStart) {
-        state.mode = "normal";
-        state.visualStart = null;
-      }
-    } catch (e) {
-      console.error(`[VimEngine] Regex error:`, e);
-    }
-    return done();
-  }
-
-  finishCommand(state);
-  return state;
+    return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+  };
+  rows.sort((a, b) => compare(a, b) || a.index - b.index);
+  if (reverse) rows.reverse();
+  const same = (a: string, b: string) => (ignoreCase ? a.toLowerCase() === b.toLowerCase() : a === b);
+  const kept = flags.includes("u")
+    ? rows.filter((r, i) => i === 0 || (number ? compare(r, rows[i - 1]) !== 0 : !same(r.text, rows[i - 1].text)))
+    : rows;
+  ed.splice(from, to - from + 1, kept.map((r) => r.text));
+  ed.toFirstNonBlank(from);
 }

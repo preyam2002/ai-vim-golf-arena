@@ -78,8 +78,6 @@ function runEngine(
   }
 
   const helpers: ExCommandHelpers = {
-    executeKeystroke,
-    tokenizeKeystrokes,
     runShellCommand: (cmd: string, stdin?: string) => {
       try {
         const res = spawnSync(cmd, {

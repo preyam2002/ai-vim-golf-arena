@@ -222,10 +222,8 @@ describe("vim feature parity tests", () => {
   // Undo/redo features that might be missing
   describe("missing undo/redo features", () => {
     test("g- - go to older text state", () => {
-      // Limitation: Engine implements linear undo, not full undo tree.
-      // So g- acts like undo.
-      // "hello" -> A"helloworld" -> u"hello" -> $a"hellotest" -> g-"hello"
-      runTest("hello", "Aworld<Esc>u$atest<Esc>g-", "hello");
+      // The undo tree keeps the branch that "u" left behind.
+      runTest("hello", "Aworld<Esc>u$atest<Esc>g-", "helloworld");
     });
 
     test("g+ - go to newer text state", () => {
@@ -335,11 +333,11 @@ describe("bug tests for existing features", () => {
     });
 
     test("i( should work across multiple lines", () => {
-      runTest("(\nhello\n)", "di(", "()");
+      runTest("(\nhello\n)", "di(", "(\n)");
     });
 
     test("it should work with nested tags", () => {
-      runTest("<a><b>text</b></a>", "f>dit", "<a><b></b></a>");
+      runTest("<a><b>text</b></a>", "f>dit", "<a></a>");
     });
   });
 
@@ -349,7 +347,7 @@ describe("bug tests for existing features", () => {
     });
 
     test("dd on last line should position cursor correctly", () => {
-      runTest("line1\nline2", "jddix<Esc>", "linex1");
+      runTest("line1\nline2", "jddix<Esc>", "xline1");
     });
 
     test("yy should preserve cursor position", () => {
@@ -360,11 +358,11 @@ describe("bug tests for existing features", () => {
 
   describe("visual mode bugs", () => {
     test("visual block $ should extend to longest line", () => {
-      runTest("short\nvery long line\nx", "<C-v>j$d", "\n\n");
+      runTest("short\nvery long line\nx", "<C-v>j$d", "\n\nx");
     });
 
     test("visual line paste should preserve indentation", () => {
-      runTest("  indented\nline", "Vjp", "line\n  indented");
+      runTest("  indented\nline", "yyjVp", "  indented\n  indented");
     });
 
     test("gv after visual block should restore block", () => {
@@ -379,11 +377,11 @@ describe("bug tests for existing features", () => {
     });
 
     test("numbered registers should shift on delete", () => {
-      runTest("a b c", 'dw."2p', "c a ");
+      runTest("a b c", 'dw."2p', "c");
     });
 
     test("small delete register should work", () => {
-      runTest("hello", 'x"-p', "hhello");
+      runTest("hello", 'x"-p', "ehllo");
     });
   });
 
@@ -397,7 +395,7 @@ describe("bug tests for existing features", () => {
     });
 
     test("* on word with special regex chars should escape them", () => {
-      runTest("a.b c a.b", "w*nx", "a.b c ab");
+      runTest("a.b c a.b", "w*nx", "a. c a.b");
     });
   });
 
@@ -411,7 +409,7 @@ describe("bug tests for existing features", () => {
     });
 
     test("range with relative line numbers", () => {
-      runTest("1\n2\n3\n4", ":2,+1d<CR>", "1\n4");
+      runTest("1\n2\n3\n4", ":2,+1d<CR>", "1\n3\n4");
     });
   });
 });

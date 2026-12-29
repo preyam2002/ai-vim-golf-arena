@@ -15,7 +15,7 @@ function run(ks: string) {
   let state = createInitialState(START);
   let remaining = ks;
   while (remaining.length > 0) {
-    const stroke = extractKeystroke(remaining, state.mode);
+    const stroke = extractKeystroke(remaining);
     if (!stroke) break;
     state = executeKeystroke(state, stroke);
     remaining = remaining.slice(stroke.length);

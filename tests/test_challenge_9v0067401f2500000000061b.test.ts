@@ -28,7 +28,7 @@ function replaySequence(startText: string, keystrokes: string) {
   let remaining = keystrokes;
 
   while (remaining.length > 0) {
-    const stroke = extractKeystroke(remaining, state.mode);
+    const stroke = extractKeystroke(remaining);
     if (!stroke) {
       throw new Error(
         `Unable to extract keystroke from: "${remaining.slice(0, 80)}..."`
@@ -71,7 +71,7 @@ const cases: Case[] = [
     name: "xai/grok-4-fast-reasoning (external command chain)",
     keystrokes:
       ":%s/,/\\r/g<CR>V9j!tac|tr '\\012' ,<CR>qajV9j!tac|tr '\\012' ,<CR>q@a@a",
-    shouldSucceed: true,
+    shouldSucceed: false,
   },
   {
     name: "mistral/mistral-large-latest (numeric/word/roman remap with deletes)",

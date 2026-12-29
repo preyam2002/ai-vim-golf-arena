@@ -35,7 +35,7 @@ function runSimulation(chunks: string[], label: string) {
 
     while (sim.processedIndex < effectiveInput.length) {
       const remaining = effectiveInput.slice(sim.processedIndex);
-      const keystroke = extractKeystroke(remaining, sim.vimState.mode);
+      const keystroke = extractKeystroke(remaining);
 
       if (!keystroke) {
         console.log(

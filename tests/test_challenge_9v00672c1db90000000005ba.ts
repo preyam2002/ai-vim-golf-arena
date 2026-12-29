@@ -103,7 +103,7 @@ function runTest() {
   let remainingInput = fullInput;
 
   while (remainingInput.length > 0) {
-    const keystroke = extractKeystroke(remainingInput, vimState.mode);
+    const keystroke = extractKeystroke(remainingInput);
 
     if (!keystroke) {
       console.log(

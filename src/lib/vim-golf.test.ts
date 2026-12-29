@@ -34,7 +34,7 @@ describe("vim-golf scenarios", () => {
     runGolfTest("a\nb\nc\nd\ne", "jddjdd", "a\nc\ne"));
 
   test("Indent All Lines", () =>
-    runGolfTest("a\nb\nc", "ggVG>", "  a\n  b\n  c"));
+    runGolfTest("a\nb\nc", "ggVG>", "\ta\n\tb\n\tc"));
 
   test("Append to End of Lines", () =>
     runGolfTest("item1\nitem2", "A;<Esc>j.", "item1;\nitem2;"));

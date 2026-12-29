@@ -111,7 +111,7 @@ function replayKeystrokes(startText: string, keystrokes: string): string {
   let remaining = keystrokes;
 
   while (remaining.length > 0) {
-    const stroke = extractKeystroke(remaining, state.mode);
+    const stroke = extractKeystroke(remaining);
     if (!stroke) break;
     state = executeKeystroke(state, stroke);
     remaining = remaining.slice(stroke.length);

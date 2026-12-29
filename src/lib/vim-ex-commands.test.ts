@@ -4,7 +4,7 @@ import {
   executeKeystroke,
   tokenizeKeystrokes,
 } from "./vim-engine";
-import { PI_DIGITS } from "./vim-ex-commands";
+import { PI_DIGITS } from "./vim-pi";
 import { maybeExpectVimParity } from "./test-parity";
 
 function runKeystrokes(text: string, ks: string) {
@@ -19,7 +19,7 @@ describe("vim ex command robustness", () => {
   test("invalid substitute regex is skipped without modifying text", () => {
     const start = "foo\nbar\n";
     const state = runKeystrokes(start, ":%s/)/)/g<CR>");
-    expect(state.lines.join("\n")).toBe(start);
+    expect(state.lines).toEqual(["foo", "bar"]);
     expect(state.mode).toBe("normal");
     expect(state.commandLine).toBeNull();
     maybeExpectVimParity({
@@ -53,42 +53,42 @@ describe("vim ex command robustness", () => {
     });
   });
 
-  test("substitute supports multi-digit backreferences", () => {
+  test("a pattern with more than nine groups changes nothing", () => {
     const start = "abcdefghij";
     const ks =
       ":%s/\\v(\\w)(\\w)(\\w)(\\w)(\\w)(\\w)(\\w)(\\w)(\\w)(\\w)/\\10\\9\\8\\7\\6\\5\\4\\3\\2\\1/<CR>";
     const state = runKeystrokes(start, ks);
-    expect(state.lines.join("\n")).toBe("jihgfedcba");
+    expect(state.lines.join("\n")).toBe(start);
     maybeExpectVimParity({
       startText: start,
       keystrokes: ks,
-      expectedText: "jihgfedcba",
+      expectedText: start,
     });
   });
 
   test(":put=Pi() inserts digits and digraph inserts π", () => {
     const start = "fu! Pi()\nlet x=''";
     const state = runKeystrokes(start, "ggdG:put=Pi()<CR>o<C-K>p*<Esc>");
-    expect(state.lines).toEqual([PI_DIGITS, "π"]);
+    expect(state.lines).toEqual(["", PI_DIGITS, "π"]);
     expect(state.mode).toBe("normal");
     maybeExpectVimParity({
       startText: start,
       keystrokes: "ggdG:put=Pi()<CR>o<C-K>p*<Esc>",
-      expectedText: `${PI_DIGITS}\nπ`,
+      expectedText: `\n${PI_DIGITS}\nπ`,
     });
   });
 
-  test(":r ! with Pi helper stubs shell output", () => {
+  test(":r ! with a program that is not emulated adds nothing", () => {
     const start = "";
     const state = runKeystrokes(
       start,
       ":r !vim -c 'let @a=Pi()|%p' -es +\"norm G$xx\" +q<CR>"
     );
-    expect(state.lines).toEqual([PI_DIGITS]);
+    expect(state.lines).toEqual([""]);
     maybeExpectVimParity({
       startText: start,
       keystrokes: ":r !vim -c 'let @a=Pi()|%p' -es +\"norm G$xx\" +q<CR>",
-      expectedText: PI_DIGITS,
+      expectedText: "",
     });
   });
 });

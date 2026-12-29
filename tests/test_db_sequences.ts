@@ -17,7 +17,7 @@ function replaySequence(startText: string, keystrokes: string) {
   let remaining = keystrokes
 
   while (remaining.length > 0) {
-    const stroke = extractKeystroke(remaining, state.mode)
+    const stroke = extractKeystroke(remaining)
     if (!stroke) {
       throw new Error(
         `Unable to extract keystroke from: "${remaining.slice(0, 40)}..."`,

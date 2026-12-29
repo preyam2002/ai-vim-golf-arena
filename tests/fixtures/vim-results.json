@@ -1,0 +1,3817 @@
+[
+[
+"apple\nbanana\ncherry",
+"<C-v>GI1. <Esc>gg0<C-v>Gg<C-a>",
+"2. apple\n3. banana\n4. cherry\n#1,1"
+],
+[
+"<div><b>bold</b> text <i>italic</i></div>",
+"15lcit<Esc>",
+"<div><b></b> text <i>italic</i></div>\n#1,8"
+],
+[
+"<div><b>bold</b> text <i>italic</i></div>",
+"18lcit<Esc>",
+"<div></div>\n#1,5"
+],
+[
+"apple\nbanana\ncherry",
+":%s/^/\\=v:lnum.'. '/<CR>",
+"0. apple\n0. banana\n0. cherry\n#3,1"
+],
+[
+"abcdefghij",
+":%s/\\v(.)(.)(.)(.)(.)(.)(.)(.)(.)(.)/\\10\\9\\8\\7\\6\\5\\4\\3\\2\\1/<CR>",
+"abcdefghij\n#1,1"
+],
+[
+"a\nb\nc",
+":%norm I<C-R>=line('.')<CR>. <Esc><CR>",
+"a\nb\nc\n#2,1"
+],
+[
+"hello",
+"lvll<Esc>",
+"hello\n#1,4"
+],
+[
+"a\nb",
+"j>>",
+"a\n\tb\n#2,2"
+],
+[
+"foo\nbar",
+":%s/)/)/g<CR>",
+"foo\nbar\n#1,1"
+],
+[
+"a)b",
+":%s/)/x/g<CR>",
+"axb\n#1,1"
+],
+[
+"a    b   c",
+"gq$",
+"a    b   c\n#1,1"
+],
+[
+"Hello, what's up.",
+"7lB",
+"Hello, what's up.\n#1,1"
+],
+[
+"Foo bar cue dumdi right",
+"2lw3.",
+"Foo bar cue dumdi right\n#1,5"
+],
+[
+"Foo bar cue",
+"2lw.",
+"Foo bar cue\n#1,5"
+],
+[
+"Foo bar cue all",
+"lfa.",
+"Foo bar cue all\n#1,6"
+],
+[
+"First\nSecond\nThird",
+"jldd.",
+"First\n#1,1"
+],
+[
+"x",
+"xS<Esc>",
+"\n#1,1"
+],
+[
+"",
+"S<Esc>",
+"\n#1,1"
+],
+[
+"          ",
+"lIx<Esc>",
+"          x\n#1,11"
+],
+[
+"ab\ncd",
+"ggdG:put='xy'<CR>o<C-K>p*<Esc>",
+"\nxy\nπ\n#3,1"
+],
+[
+"vimgolf:\n  logging:\n    level: INFO\napp:\n  postgres:\n    host: !ENV {POSTGRES_HOST}\n    port: !ENV {POSTGRES_PORT}\n  pulsar:\n    host: !ENV ${PULSAR_HOST}\n    topic: !ENV ${PULSAR_TOPIC}",
+":g!/ENV/d<CR>:%s/.*!ENV.*\\([A-Z_]\\+\\).*/\\1=/g<CR>",
+"T=\nT=\nT=\nC=\n#4,1"
+],
+[
+"vimgolf:\n  logging:\n    level: INFO\napp:\n  postgres:\n    host: !ENV {POSTGRES_HOST}\n    port: !ENV {POSTGRES_PORT}\n  pulsar:\n    host: !ENV ${PULSAR_HOST}\n    port: !ENV ${PULSAR_PORT}\n    namespace: vimgolf\n    topic: !ENV ${PULSAR_TOPIC}",
+":%s/.*{\\(.*\\)}.*/\\1=/g<CR>ggdj:%s/.*: //<CR>:%s/^vimgolf.*\\n//<CR>:%s/ \\w.*\\n//g<CR>:%s/\\n\\n\\+/\\r<CR>:g/^[^=]*$/d<CR>:%s/^\\s\\+//g<CR>G$a<CR><Esc>kJx",
+"POSTGRES_HOST=\nPOSTGRES_PORT=\nPULSAR_HOST=\nPULSAR_PORT=\nPULSAR_TOPIC\n#5,12"
+],
+[
+"vimgolf:\n  logging:\n    level: INFO\napp:\n  postgres:\n    host: !ENV {POSTGRES_HOST}\n    port: !ENV {POSTGRES_PORT}\n  pulsar:\n    host: !ENV ${PULSAR_HOST}\n    port: !ENV ${PULSAR_PORT}\n    namespace: vimgolf\n    topic: !ENV ${PULSAR_TOPIC}",
+":%s/.*{\\(.*\\)}.*/\\1=/g<CR>ggdj:%s/.*: //<CR>:%s/^vimgolf.*\\n//<CR>:%s/ \\w.*\\n//g<CR>:%s/\\n\\n\\+/\\r<CR>G$a<CR><Esc>kJx",
+"INFO\napp:\n POSTGRES_HOST=\nPOSTGRES_PORT=\n PULSAR_HOST=\nPULSAR_PORT=\nPULSAR_TOPIC\n#7,12"
+],
+[
+"hello world",
+"g0",
+"hello world\n#1,1"
+],
+[
+"hello world",
+"5lg$",
+"hello world\n#1,11"
+],
+[
+"hello world",
+"gm",
+"hello world\n#1,11"
+],
+[
+"hello world",
+"5|x",
+"hell world\n#1,5"
+],
+[
+"Hello. World.",
+"$(",
+"Hello. World.\n#1,8"
+],
+[
+"Hello. World.",
+")",
+"Hello. World.\n#1,8"
+],
+[
+"line1\n  line2",
+"j-",
+"line1\n  line2\n#1,1"
+],
+[
+"line1\n  line2",
+"+",
+"line1\n  line2\n#2,3"
+],
+[
+"Hello world. This is test.",
+"wdis",
+" This is test.\n#1,1"
+],
+[
+"Hello world. This is test.",
+"wdas",
+"This is test.\n#1,1"
+],
+[
+"(hello world)",
+"dib",
+"()\n#1,2"
+],
+[
+"x(hello)y",
+"fhdab",
+"xy\n#1,2"
+],
+[
+"{hello world}",
+"diB",
+"{}\n#1,2"
+],
+[
+"x{hello}y",
+"fhdaB",
+"xy\n#1,2"
+],
+[
+"hello     world",
+"gq$",
+"hello     world\n#1,1"
+],
+[
+"HELLO",
+"guw",
+"hello\n#1,1"
+],
+[
+"hello",
+"gUw",
+"HELLO\n#1,1"
+],
+[
+"Hello",
+"g~w",
+"hELLO\n#1,1"
+],
+[
+"  hello\nworld",
+"=G",
+"hello\nworld\n#1,1"
+],
+[
+"line1\nline2\nline3",
+":2move 0<CR>",
+"line2\nline1\nline3\n#1,1"
+],
+[
+"line1\nline2",
+":1copy 1<CR>",
+"line1\nline1\nline2\n#2,1"
+],
+[
+"hello",
+":set number<CR>",
+"hello\n#1,1"
+],
+[
+"c\nb\na",
+":%sort<CR>",
+"a\nb\nc\n#1,1"
+],
+[
+"hello\nworld",
+":%normal A!<CR>",
+"hello!\nworld!\n#2,6"
+],
+[
+"hello world",
+"vllygv",
+"hello world\n#1,3"
+],
+[
+"hello world",
+"vlllo<Esc>",
+"hello world\n#1,1"
+],
+[
+"ab\ncd",
+"<C-v>jO<Esc>",
+"ab\ncd\n#2,1"
+],
+[
+"hello world",
+"A<C-w><Esc>",
+"hello \n#1,6"
+],
+[
+"hello world",
+"A<C-u><Esc>",
+"\n#1,1"
+],
+[
+"hello",
+"yiwA <C-r>\"<Esc>",
+"hello hello\n#1,11"
+],
+[
+"hello world",
+"i<C-o>$end<Esc>",
+"hello worldend\n#1,14"
+],
+[
+"hello",
+"A<C-v>009<Esc>",
+"hello\t\n#1,6"
+],
+[
+"hello world",
+"\"ayw$\"Ayw\"ap",
+"hello worldhello d\n#1,18"
+],
+[
+"result: ",
+"A<C-r>=2+2<CR><Esc>",
+"result: 4\n#1,9"
+],
+[
+"hello world",
+"\"_dw\"\"p",
+"world\n#1,1"
+],
+[
+"hello world hello",
+"/hello<CR>gn",
+"hello world hello\n#1,17"
+],
+[
+"hello world hello",
+"$?hello<CR>gN",
+"hello world hello\n#1,13"
+],
+[
+"hello world hello",
+"viw*",
+"hello world hello\n#1,13"
+],
+[
+"hello world hello",
+"$viw#",
+"hello world hello\n#1,1"
+],
+[
+"hello",
+"Aworld<Esc>u$atest<Esc>g-",
+"helloworld\n#1,6"
+],
+[
+"hello",
+"Aworld<Esc>u$atest<Esc>g-g+",
+"hellotest\n#1,6"
+],
+[
+"hello",
+"Aworld<Esc>:earlier 1s<CR>",
+"hello\n#1,5"
+],
+[
+"hello",
+"Aworld<Esc>u:later 1s<CR>",
+"helloworld\n#1,6"
+],
+[
+"line1\nline2\nline3",
+"Ggg''",
+"line1\nline2\nline3\n#3,1"
+],
+[
+"hello world",
+"wwi_<Esc>gg`.",
+"hello worl_d\n#1,11"
+],
+[
+"hello world",
+"wciw_<Esc>'[",
+"hello _\n#1,1"
+],
+[
+"a",
+"ga",
+"a\n#1,1"
+],
+[
+"ñ",
+"g8",
+"ñ\n#1,1"
+],
+[
+"hello\nworld",
+"$wx",
+"hello\norld\n#2,1"
+],
+[
+"hello\nworld",
+"jbx",
+"ello\nworld\n#1,1"
+],
+[
+"hello world test",
+"eex",
+"hello worl test\n#1,11"
+],
+[
+"hello... world",
+"6ldiw",
+"hello world\n#1,6"
+],
+[
+"(\nhello\n)",
+"di(",
+"(\n)\n#2,1"
+],
+[
+"<a><b>text</b></a>",
+"f>dit",
+"<a></a>\n#1,4"
+],
+[
+"line1\n\nline3",
+"jcctext<Esc>",
+"line1\ntext\nline3\n#2,4"
+],
+[
+"line1\nline2",
+"jddix<Esc>",
+"xline1\n#1,1"
+],
+[
+"short\nvery long line\nx",
+"<C-v>j$d",
+"\n\nx\n#1,1"
+],
+[
+"  indented\nline",
+"Vjp",
+"\n#1,1"
+],
+[
+"hello world",
+"dw\"\"p",
+"whello orld\n#1,7"
+],
+[
+"a b c",
+"dw.\"2p",
+"c\n#1,1"
+],
+[
+"hello",
+"x\"-p",
+"ehllo\n#1,2"
+],
+[
+"hello world hello",
+"/hello<CR>nnx",
+"hello world ello\n#1,13"
+],
+[
+"hello world hello",
+"/hello<CR>Nx",
+"ello world hello\n#1,1"
+],
+[
+"a.b c a.b",
+"w*nx",
+"a. c a.b\n#1,3"
+],
+[
+"hello hello",
+":%s/hello/hi<CR>",
+"hi hello\n#1,1"
+],
+[
+"line1\n\nline2",
+":g/^$/d<CR>",
+"line1\nline2\n#2,1"
+],
+[
+"1\n2\n3\n4",
+":2,+1d<CR>",
+"1\n3\n4\n#2,1"
+],
+[
+"a    b   c",
+"gqq",
+"a    b   c\n#1,1"
+],
+[
+"a    b   c\nd   e",
+"gqG",
+"a    b   c d   e\n#1,1"
+],
+[
+"  a    b   c\nd   e   \n  f",
+"gqG",
+"  a    b   c d   e   f\n#1,3"
+],
+[
+"a.\nb.\nc",
+"gqG",
+"a.  b.  c\n#1,1"
+],
+[
+"a. \nb.  c",
+"gqG",
+"a.  b.  c\n#1,1"
+],
+[
+"aaa bbb  ccc ddd eee",
+":set tw=10<CR>gqq",
+"aaa bbb\nccc ddd\neee\n#3,1"
+],
+[
+"aaa bbb  ccc ddd eee ",
+":set tw=11<CR>gqq",
+"aaa bbb\nccc ddd eee \n#2,1"
+],
+[
+"aaa\nbbb  ccc ddd eee",
+":set tw=12<CR>gqG",
+"aaa bbb  ccc\nddd eee\n#2,1"
+],
+[
+"hello",
+"Aworld<Esc>u<C-r>",
+"helloworld\n#1,6"
+],
+[
+"hello",
+"Aworld<Esc>ug+",
+"helloworld\n#1,6"
+],
+[
+"hello",
+"$xu<C-r>",
+"hell\n#1,4"
+],
+[
+"hello",
+"$xug+",
+"hell\n#1,4"
+],
+[
+"hello",
+"$xu:redo<CR>",
+"hell\n#1,4"
+],
+[
+"hello",
+"$xu:later<CR>",
+"hell\n#1,4"
+],
+[
+"hello",
+"$xhxg-g-",
+"hello\n#1,5"
+],
+[
+"hello",
+"$xhxuu<C-r><C-r>",
+"hel\n#1,3"
+],
+[
+"hello world hello",
+"$?hello<CR>gn",
+"hello world hello\n#1,17"
+],
+[
+"hello world hello",
+"/hello<CR>gN",
+"hello world hello\n#1,13"
+],
+[
+"hello world hello",
+"/hello<CR>dgN",
+"hello world \n#1,12"
+],
+[
+"hello world hello",
+"$?hello<CR>dgN",
+"hello world \n#1,12"
+],
+[
+"hello world hello",
+"$?hello<CR>gNd",
+"hello world \n#1,12"
+],
+[
+"hello world hello",
+"/world<CR>gNd",
+"hello  hello\n#1,7"
+],
+[
+"hello world hello",
+"?world<CR>gnd",
+"hello  hello\n#1,7"
+],
+[
+"  aaa bbb ccc\nddd eee fff",
+":set tw=10<CR>gqG",
+"  aaa bbb\n  ccc ddd\n  eee fff\n#3,3"
+],
+[
+"aaa bbb ccc\n    ddd eee fff",
+":set tw=10<CR>gqG",
+"aaa bbb\nccc ddd\neee fff\n#3,1"
+],
+[
+"aaaaaaaaaaaaaaaaa bbb ccc\n\nddd eee fff",
+":set tw=10<CR>gqG",
+"aaaaaaaaaaaaaaaaa\nbbb ccc\n\nddd eee\nfff\n#5,1"
+],
+[
+"aaa. bbb?  ccc\nddd. \neee fff",
+":set tw=20<CR>gqG",
+"aaa. bbb?  ccc ddd.\neee fff\n#2,1"
+],
+[
+"x-2016-01-01/",
+"f0f0<C-a>",
+"x-2016-02-01/\n#1,9"
+],
+[
+"a -5 b",
+"<C-a>",
+"a -4 b\n#1,4"
+],
+[
+"a b-5 b",
+"<C-a>",
+"a b-4 b\n#1,5"
+],
+[
+"a b -5 b",
+"<C-x>",
+"a b -6 b\n#1,6"
+],
+[
+"  host: {AB} z",
+"di{",
+"  host: {} z\n#1,10"
+],
+[
+"  host: (AB) z (CD)",
+"di(",
+"  host: () z (CD)\n#1,10"
+],
+[
+"aa\n (x)",
+"di(",
+"aa\n ()\n#2,3"
+],
+[
+"let x\nlet z = 3",
+"jlVGA;<Esc>",
+"let x\n;let z = 3\n#2,1"
+],
+[
+"abc def",
+"lvlA;<Esc>",
+"abc; def\n#1,4"
+],
+[
+"abc def",
+"veA;<Esc>",
+"abc; def\n#1,4"
+],
+[
+"abc def",
+"VA;<Esc>",
+";abc def\n#1,1"
+],
+[
+"abc def",
+"wVA;<Esc>",
+"abc d;ef\n#1,6"
+],
+[
+"abc def",
+"wVI;<Esc>",
+";abc def\n#1,1"
+],
+[
+"a b",
+":s/ /\\=foo()/<CR>",
+"ab\n#1,1"
+],
+[
+"1\n1\n1\n1",
+"VGg<C-a>",
+"2\n3\n4\n5\n#1,1"
+],
+[
+"1.0 x\n1.0 y\n1.0 z",
+"f.jVjg<C-a>",
+"1.0 x\n2.0 y\n3.0 z\n#2,1"
+],
+[
+"abc",
+"grx",
+"xbc\n#1,1"
+],
+[
+"a (b (c) d) e",
+"fcdi(.",
+"a (b () d) e\n#1,7"
+],
+[
+"x \"a\" y",
+"di\"",
+"x \"\" y\n#1,4"
+],
+[
+"x <a> y",
+"di<",
+"x <> y\n#1,4"
+],
+[
+"x [a] y",
+"ca[k<Esc>",
+"x k y\n#1,3"
+],
+[
+"x (a) y",
+"ftva(d",
+"x  y\n#1,3"
+],
+[
+"        x",
+"oa<Esc>",
+"        x\n\ta\n#2,2"
+],
+[
+"        x",
+"ccy<Esc>",
+"        y\n#1,9"
+],
+[
+"x-2016-01-01/",
+"<C-a>",
+"x-2015-01-01/\n#1,6"
+],
+[
+"2016-01",
+"$v<C-a>",
+"2016-02\n#1,7"
+],
+[
+"abc def",
+"vA;<Esc>",
+";abc def\n#1,1"
+],
+[
+"abc def",
+"lvA;<Esc>",
+"ab;c def\n#1,3"
+],
+[
+"a\nb\nc\nd",
+"red",
+"e\nb\nc\nd\n#1,1"
+],
+[
+"a\nb\nc\nd",
+":2,3d<CR>:u<CR>jddu",
+"a\nb\nc\nd\n#3,1"
+],
+[
+"a b c d",
+"wDuwxu",
+"a b c d\n#1,5"
+],
+[
+"(a) (b)",
+"wwd2i(",
+"(a) (b)\n#1,3"
+],
+[
+"a\nb (x)",
+":%norm yi(VpA=<CR>",
+"a\nx=\n#2,1"
+],
+[
+"set noco",
+"A<C-X><C-V><Esc>",
+"set nocompatible\n#1,16"
+],
+[
+"set nu",
+"A<C-X><C-V><Esc>",
+"set number\n#1,10"
+],
+[
+"a b",
+"qqqqqEa<CR><Esc>@qq@q",
+"a b\n\n#2,1"
+],
+[
+"a b c",
+"qqqqqEa<CR><Esc>W0xk0y^j0P@qq@q",
+"a b\n\n#2,1"
+],
+[
+"aa bb cc",
+"Ea<CR><Esc>",
+"aa\nbb cc\n#2,1"
+],
+[
+"aa bb",
+"Ea<CR><Esc>W0xk",
+"aa\nb\n#1,1"
+],
+[
+"a\n5\nb\nc\nd\ne\nf\ng\nh",
+"qa7GDdd<C-o>A\t<Esc>pjq",
+"a\t\n\n5\nb\nc\nd\ne\ng\nh\n#3,1"
+],
+[
+"a\n5\nb\nc\nd\ne\nf\ng\nh",
+"qa7GDdd<C-o>A\t<Esc>pjq@a",
+"a\t\n\n5\t\n\nb\nc\nd\ng\nh\n#5,1"
+],
+[
+"a\n5\nb\nc\nd\ne\nf\ng\nh",
+"7GDdd<C-o>x",
+"\n5\nb\nc\nd\ne\ng\nh\n#1,1"
+],
+[
+"a\n5\nb\nc\nd\ne\nf\ng\nh",
+"7GD<C-o>x",
+"\n5\nb\nc\nd\ne\n\ng\nh\n#1,1"
+],
+[
+"x i\ny\n\ne",
+":%s/i.*\\n\\ze\\(y\\|\\ne\\)/&E\\r/<CR>",
+"x i\nE\ny\n\ne\n#3,1"
+],
+[
+"x i\ny\ni\n\ne",
+":%s/i.*\\n\\ze\\(y\\|\\ne\\)/&E\\r/<CR>",
+"x i\nE\ny\ni\nE\n\ne\n#6,1"
+],
+[
+"i\ni\ny",
+":%s/i\\n\\zei/&E\\r/<CR>",
+"i\nE\ni\ny\n#3,1"
+],
+[
+"i\ni\ny",
+":%s/\\n/,/<CR>",
+"i,i,y,\n#1,1"
+],
+[
+"i\ni\ny",
+":2,3s/\\n/,/<CR>",
+"i\ni,y,\n#2,1"
+],
+[
+"a b",
+":%s/ /x/|U",
+"a b\n#1,1"
+],
+[
+"a b",
+":s/zz/y/|s/a/x/<CR>",
+"a b\n#1,1"
+],
+[
+"a b",
+":s/ /x/|U<CR>",
+"axb\n#1,1"
+],
+[
+"a b",
+":normal fz|s/a/x/<CR>",
+"a b\n#1,1"
+],
+[
+"a b",
+":20d|s/a/x/<CR>",
+"a b\n#1,1"
+],
+[
+"a b",
+":foo|s/a/x/<CR>",
+"a b\n#1,1"
+],
+[
+"a b",
+":let x=foo()|s/a/x/<CR>",
+"a b\n#1,1"
+],
+[
+"a b",
+":call foo()|s/a/x/<CR>",
+"a b\n#1,1"
+],
+[
+"a b",
+":g/zz/d|s/a/x/<CR>",
+"a b\n#1,1"
+],
+[
+"a b",
+":g/zz/d<CR>:s/a/x/<CR>",
+"x b\n#1,1"
+],
+[
+"a b\na c",
+":g/a/s/b/y/|s/a/x/<CR>",
+"x y\nx c\n#2,1"
+],
+[
+"a b\na c",
+":g/a/s/c/y/|s/a/x/<CR>",
+"x b\nx y\n#2,1"
+],
+[
+"a\na\na",
+":g/a/norm nx<CR>",
+"\n\n\n#1,1"
+],
+[
+"a\na\na",
+":g/a/norm fzx<CR>",
+"a\na\na\n#3,1"
+],
+[
+"a\na\na",
+":g/a/foo<CR>",
+"a\na\na\n#1,1"
+],
+[
+"a b\na c\na d",
+":%norm fcx<CR>",
+"a b\na \na d\n#3,1"
+],
+[
+"a b\na c\na d",
+"qqfcxj0q2@q",
+" b\na \na d\n#3,1"
+],
+[
+"a\nb\nc",
+":for i in [1,2]|s/z/y/|s/$/x/|endfor<CR>",
+"a\nb\nc\n#1,1"
+],
+[
+"a\nb\nc\nd\ne\nf",
+"4G4Gdd<C-o>x",
+"a\nb\nc\n\nf\n#4,1"
+],
+[
+"a\nb\nc\nd\ne\nf",
+"4G4G<C-o>x",
+"a\nb\nc\n\ne\nf\n#4,1"
+],
+[
+"a\nb\nc\nd\ne\nf",
+"4G6G4G<C-o>x<C-o>x",
+"\nb\nc\nd\ne\n\n#1,1"
+],
+[
+"ab c",
+":s/\\v|x/-/g<CR>",
+"-a-b- -c\n#1,1"
+],
+[
+"ab c",
+":s/\\v|x|$/-/g<CR>",
+"-a-b- -c\n#1,1"
+],
+[
+"ab c",
+":s/x*/-/g<CR>",
+"-a-b- -c\n#1,1"
+],
+[
+"| ab | c",
+":s/\\v| (.{1}) |$/| \\1   |/ge<CR>",
+"|    |||    | |    |a|    |b|    | |    |||    | |    |c\n#1,1"
+],
+[
+"| ab | c",
+":s/\\v| (.{2}) |/| \\1   |/ge<CR>",
+"|    |||    | |    |a|    |b|    | |    |||    | |    |c\n#1,1"
+],
+[
+"| ab | c ",
+":s/\\v|x/-/g|s/\\v|x|$/-/g<CR>",
+"---|--- ---a---b--- ---|--- ---c--- \n#1,1"
+],
+[
+"a b c d e f g",
+"Ea<CR><Esc>qqqqqEa<CR><Esc>@qq@q",
+"a b\nc d\ne f\ng\n#4,1"
+],
+[
+"a b c d e f g",
+"qqqqqEa<CR><Esc>W@qq@q",
+"a b\nc d e\nf g\n#3,3"
+],
+[
+"aa bb cc dd ee",
+"Ea<CR><Esc>Ea<CR><Esc>qqqqqEa<CR><Esc>W0xk0y^j0P@qq@q",
+"aa\nbb\ncc\nd ee\n\n#5,1"
+],
+[
+"  aa bb cc dd ee ff gg",
+"Ea<CR><Esc>Ea<CR><Esc>qqqqqEa<CR><Esc>W0xk0y^j0Pkk0y^jj0P@qq@q",
+"  aa\n  bb\n  cc\n     dd\n           ee\n                   ff\n                              \t   gg\n\n#8,1"
+],
+[
+"aa bb cc dd ee ff gg",
+"Ea<CR><Esc>Ea<CR><Esc>qqqqqEa<CR><Esc>W0xk0y^j0Pkk0y^jj0P@qq",
+"aa\nbb\ncc\nd ee ff gg\n#4,1"
+],
+[
+"aa bb cc dd ee ff gg",
+"Ea<CR><Esc>Ea<CR><Esc>Ea<CR><Esc>W0xk0y^j0P",
+"aa\nbb\ncc\nd ee ff gg\n#4,1"
+],
+[
+"aa bb cc dd ee ff gg",
+"Ea<CR><Esc>Ea<CR><Esc>Ea<CR><Esc>W0xk0y^j0Pkk0y^jj0P",
+"aa\nbb\ncc\nd ee ff gg\n#4,1"
+],
+[
+"aa bb cc dd ee ff gg",
+"Ea<CR><Esc>Ea<CR><Esc>Ea<CR><Esc>W0xk0y^j0Pkk0y^jj0PEa<CR><Esc>W0x",
+"aa\nbb\ncc\nd ee\nf gg\n#5,1"
+],
+[
+"abc\n  def ghi",
+"jW0y^P",
+"abc\n    def ghi\n#2,2"
+],
+[
+"abc",
+"0y^P",
+"abc\n#1,1"
+],
+[
+"abc",
+"0y^Px",
+"bc\n#1,1"
+],
+[
+"  abc",
+"yiw0y^P",
+"    abc\n#1,2"
+],
+[
+"abc",
+"qqqqqlx@qq@q",
+"ac\n#1,2"
+],
+[
+"aab",
+":s/b\\|$/-/g<CR>",
+"aa-\n#1,1"
+],
+[
+"abc",
+":s/a\\|$/-/g<CR>",
+"-bc-\n#1,1"
+],
+[
+"abc\nd",
+":%s/x*\\n\\?/-/g<CR>",
+"-a-b-c-d-\n#1,1"
+],
+[
+"abc\n\nd",
+":%s/$/-/g<CR>",
+"abc-\n-\nd-\n#3,1"
+],
+[
+"x\ny\nz\na\n   b\nc\nd\ne\nmet cons adip elit\nsed erat",
+":9<CR>Ea<CR><Esc>Ea<CR><Esc>qqqqqEa<CR><Esc>W0xk0y^j0Pkk0y^jj0P@qq@q",
+"x\ny\nz\na\n   b\nc\nd\ne\nmet\ncons\nadip\nelit\ned\nrat\n\n#15,1"
+],
+[
+"Lorem ipsum dolor sit\nmet cons adip elit\nsed erat\nfoo",
+"Ea<CR><Esc>Ea<CR><Esc>qqqqqEa<CR><Esc>W0xk0y^j0Pkk0y^jj0P@qq@q",
+"Lorem\nipsum\ndolor\nsit\net\nons\ndip\nelit\ned\nerat\noo\n\n#12,1"
+],
+[
+"abc\ndef",
+":norm 0y^Px<CR>",
+"bc\ndef\n#1,1"
+],
+[
+"abc\ndef",
+":norm 0y^j0Px<CR>",
+"abc\nef\n#2,1"
+],
+[
+"abc",
+":norm yhx<CR>",
+"bc\n#1,1"
+],
+[
+"a bc",
+":norm Ex<CR>",
+"a b\n#1,3"
+],
+[
+"a\nbc de",
+":norm Ex<CR>",
+"a\nb de\n#2,2"
+],
+[
+"abc\nd ef",
+"$:norm Ex<CR>",
+"abc\n ef\n#2,1"
+],
+[
+"abc \nd ef",
+"$:norm Ex<CR>",
+"abc \n ef\n#2,1"
+],
+[
+"abc",
+":norm Ex<CR>",
+"ab\n#1,2"
+],
+[
+"abc",
+":norm $Ex<CR>",
+"abc\n#1,3"
+],
+[
+"abc\n",
+":norm $Ex<CR>",
+"abc\n#1,3"
+],
+[
+"abc\n\nd",
+":norm $Ex<CR>",
+"abc\n\n\n#3,1"
+],
+[
+"abc\n\nd",
+":norm jEx<CR>",
+"abc\n\n\n#3,1"
+],
+[
+"abc\n",
+":norm jEax<CR>",
+"abc\n#1,1"
+],
+[
+"abc",
+":norm Wx<CR>",
+"ab\n#1,2"
+],
+[
+"abc",
+":norm $Wx<CR>",
+"abc\n#1,3"
+],
+[
+"abc\n",
+":norm Wix<CR>",
+"abxc\n#1,3"
+],
+[
+"a\n\nd",
+":norm jWx<CR>",
+"a\n\n\n#3,1"
+],
+[
+"abc de",
+":norm Ea<CR><Esc>W0x<CR>",
+"bc de\n#1,1"
+],
+[
+"Lorem\nsit\nmet cons",
+"j:norm Ea<CR><Esc>W0xk0y^j0Pkk0y^jj0Px<CR>",
+"Lorem\nsit\nt cons\n#3,1"
+],
+[
+"Lorem\nsit\nmet cons",
+"j:norm Ea<CR><Esc>W0xk0y^j0Px<CR>",
+"Lorem\nsit\nt cons\n#3,1"
+],
+[
+"Lorem\nsit\nmet cons",
+"j:norm Ea<CR><Esc>W0xx<CR>",
+"Lorem\nsit\nt cons\n#3,1"
+],
+[
+"Lorem\nsit\nmet cons",
+"jqqEa<CR><Esc>W0xx",
+"Lorem\nsit\n\nt cons\n#4,1"
+],
+[
+"Lorem\nsit\nmet cons",
+"jqqEa<CR><Esc>W0xk0y^j0Pkk0y^jj0P",
+"Lorem\nsit\n\net cons\n#4,1"
+],
+[
+"Lorem\nsit\nmet cons",
+"jqqqqqEa<CR><Esc>W0xk0y^j0Pkk0y^jj0P@qq@q",
+"Lorem\nsit\n\net\nons\n\n#6,1"
+],
+[
+"Lorem\nsit\nmet cons ab",
+"jqqqqqEa<CR><Esc>W0xk0y^j0P@qq@q",
+"Lorem\nsit\n\net\nons\nb\n#6,1"
+],
+[
+"Lorem\nsit\nmet cons ab",
+"jqqqqqEa<CR><Esc>W0x@qq@q",
+"Lorem\nsit\n\net\nons\nb\n#6,1"
+],
+[
+"Lorem sit\nmet cons ab",
+"qqqqqEa<CR><Esc>W0x@qq@q",
+"Lorem\nsit\net\nons\nb\n#5,1"
+],
+[
+"one two\nfour five\nseven",
+"jV=",
+"one two\nfour five\nseven\n#2,1"
+],
+[
+"one two\nfour five\nseven",
+"j==",
+"one two\nfour five\nseven\n#2,1"
+],
+[
+"one two\nfour five\nseven",
+"=G",
+"one two\nfour five\nseven\n#1,1"
+],
+[
+"one two\nfour five\nseven",
+"j=G",
+"one two\nfour five\nseven\n#2,1"
+],
+[
+"one two\nfour five\nseven",
+"G==",
+"one two\nfour five\nseven\n#3,1"
+],
+[
+"one two;\nfour five\nseven",
+"G==",
+"one two;\nfour five\nseven\n#3,1"
+],
+[
+"a b\nfoo {\nbar\n}",
+"jj==",
+"a b\nfoo {\n\tbar\n}\n#3,2"
+],
+[
+"a b\nfoo {\nbar\n}",
+"=G",
+"a b\nfoo {\n\tbar\n}\n#1,1"
+],
+[
+"a b\nfoo(\nbar\n)",
+"=G",
+"a b\nfoo(\n\t\tbar\n   )\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y",
+"j==",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\n#2,1"
+],
+[
+"one two three\nfour five six\nseven",
+"y#=is",
+"one two three\nfour five six\nseven\n#1,1"
+],
+[
+"one two three\nfour five six\nseven",
+"=is",
+"one two three\nfour five six\nseven\n#1,1"
+],
+[
+"one two three\nfour five six\nseven",
+"j=iw",
+"one two three\nfour five six\nseven\n#2,1"
+],
+[
+"abc",
+"g~h",
+"Abc\n#1,1"
+],
+[
+"abc",
+"lg~0",
+"Abc\n#1,1"
+],
+[
+"abc",
+"lgUgg",
+"ABC\n#1,1"
+],
+[
+"abc",
+"dhx",
+"bc\n#1,1"
+],
+[
+"abc",
+">hx",
+"\tbc\n#1,2"
+],
+[
+"abc",
+"yhp",
+"abc\n#1,1"
+],
+[
+"abc",
+"gUyx",
+"bc\n#1,1"
+],
+[
+"  abc\ndefg",
+"g~~j",
+"  ABC\ndefg\n#2,3"
+],
+[
+"  abc",
+"$g~~",
+"  ABC\n#1,3"
+],
+[
+"  abc",
+"$hg~~",
+"  ABC\n#1,3"
+],
+[
+"  abc\nabcdefg",
+"$jg~~k",
+"  abc\nABCDEFG\n#1,1"
+],
+[
+"abc\nd",
+"Vpx",
+"\n#1,1"
+],
+[
+"abc\nd",
+"vpx",
+"c\nd\n#1,1"
+],
+[
+"abc\nd",
+"jVpx",
+"bc\n#1,1"
+],
+[
+"abc",
+"Vpx",
+"\n#1,1"
+],
+[
+"  abc def\nxyz",
+"Vy",
+"  abc def\nxyz\n#1,1"
+],
+[
+"  abc def\nxyz",
+"wVy",
+"  abc def\nxyz\n#1,1"
+],
+[
+"  abc def\nxyz",
+"$Vy",
+"  abc def\nxyz\n#1,1"
+],
+[
+"  abc def\nxyz",
+"0Vy",
+"  abc def\nxyz\n#1,1"
+],
+[
+"  abc def\nxyz",
+"Vjy",
+"  abc def\nxyz\n#1,1"
+],
+[
+"xx\n  abc def\nxyz",
+"jwVky",
+"xx\n  abc def\nxyz\n#1,2"
+],
+[
+"  abc def\nxyz",
+"guHVy",
+"  abc def\nxyz\n#1,1"
+],
+[
+"  abc def\nxyz",
+"guH",
+"  abc def\nxyz\n#1,3"
+],
+[
+"  abc def\nxyz",
+"wguH",
+"  abc def\nxyz\n#1,3"
+],
+[
+"  abc def\nxyz",
+"wguj",
+"  abc def\nxyz\n#1,7"
+],
+[
+"  abc def\nxyz",
+"wguu",
+"  abc def\nxyz\n#1,3"
+],
+[
+"  abc def\nxyz",
+"0guu",
+"  abc def\nxyz\n#1,1"
+],
+[
+"  abc def\nxyz",
+"guuVy",
+"  abc def\nxyz\n#1,1"
+],
+[
+"  abc def\nxyz",
+"wVgu",
+"  abc def\nxyz\n#1,1"
+],
+[
+"  abc def\nxyz",
+"wguip",
+"  abc def\nxyz\n#1,1"
+],
+[
+"xx\n  abc def\nxyz",
+"jwgugg",
+"xx\n  abc def\nxyz\n#1,1"
+],
+[
+"xx\n  abc def\nxyz",
+"jwgUk",
+"XX\n  ABC DEF\nxyz\n#1,2"
+],
+[
+"xx\n  abc def\nxyz",
+"GgUk",
+"xx\n  ABC DEF\nXYZ\n#2,1"
+],
+[
+"xx\n  abc def\nxyz",
+"j$gUG",
+"xx\n  ABC DEF\nXYZ\n#2,9"
+],
+[
+"  abc",
+"yHVy",
+"  abc\n#1,1"
+],
+[
+"  abc",
+"jVy",
+"  abc\n#1,1"
+],
+[
+"  abc",
+"$`]ix",
+"x  abc\n#1,1"
+],
+[
+"a\n b\n c d",
+"`]ix",
+"a\n b\nx c d\n#3,1"
+],
+[
+"a\n b\n c d",
+"jw`[ix",
+"xa\n b\n c d\n#1,1"
+],
+[
+"a\n b\n c d",
+"j<C-o>ix",
+"xa\n b\n c d\n#1,1"
+],
+[
+" a\n b\n c d",
+"x<C-o>ix",
+"x \n b\n c d\n#1,1"
+],
+[
+"  p\n b\n c d",
+"$~<C-o>ix",
+"  xP\n b\n c d\n#1,3"
+],
+[
+"  a b c",
+"$<C-o>ix",
+"  xa b c\n#1,3"
+],
+[
+"  a b c",
+"0<C-o>ix",
+"  xa b c\n#1,3"
+],
+[
+"  a\n b\n c d",
+"G<C-o>ix",
+"  xa\n b\n c d\n#1,3"
+],
+[
+"  a\n b\n c d",
+"$G<C-o><C-o>ix",
+"  xa\n b\n c d\n#1,3"
+],
+[
+"a b\nc",
+"g~{",
+"A b\nc\n#1,1"
+],
+[
+"a b\nc",
+"w:s/a/b/<CR>`[ix",
+"xb b\nc\n#1,1"
+],
+[
+"a b\nc",
+"w>gez`[ix",
+"\t b\nc\n#1,2"
+],
+[
+"a(b\nc",
+"jyiW`]ix",
+"a(b\nxc\n#2,1"
+],
+[
+"abc\ndef",
+"xu`[ix",
+"xabc\ndef\n#1,1"
+],
+[
+"abc\nd",
+"Vjpx",
+"\n#1,1"
+],
+[
+"abc\nd\ne",
+"jVjpx",
+"bc\n#1,1"
+],
+[
+"abc",
+"v\"zpx",
+"c\n#1,1"
+],
+[
+"abc\nd",
+"V\"zpx",
+"\n#1,1"
+],
+[
+"abc\nd",
+"v\"zPx",
+"c\nd\n#1,1"
+],
+[
+"abc\nd",
+"<C-v>\"zPx",
+"c\nd\n#1,1"
+],
+[
+"  abc def\nxyz ab",
+"vIX<Esc>",
+"X  abc def\nxyz ab\n#1,1"
+],
+[
+"  abc def\nxyz ab",
+"wvIX<Esc>",
+"X  abc def\nxyz ab\n#1,1"
+],
+[
+"  abc def\nxyz ab",
+"wVIX<Esc>",
+"X  abc def\nxyz ab\n#1,1"
+],
+[
+"  abc def\nxyz ab",
+"wVI<C-w>X<Esc>",
+"X  abc def\nxyz ab\n#1,1"
+],
+[
+"  abc def\nxyz ab",
+"wvI<C-w>X<Esc>",
+"X  abc def\nxyz ab\n#1,1"
+],
+[
+"  abc def\nxyz ab",
+"jwVI<C-w>X<Esc>",
+"  abc defXxyz ab\n#1,10"
+],
+[
+"  abc def\nxyz ab",
+"jwVI<BS>X<Esc>",
+"  abc defXxyz ab\n#1,10"
+],
+[
+"  abc def\nxyz ab",
+"jVkIX<Esc>",
+"  Xabc def\nxyz ab\n#1,3"
+],
+[
+"  abc def\nxyz ab",
+"jwvkIX<Esc>",
+"  abXc def\nxyz ab\n#1,5"
+],
+[
+"  abc def\nxyz ab",
+"wI<C-w>X<Esc>",
+"Xabc def\nxyz ab\n#1,1"
+],
+[
+"  abc def\nxyz ab",
+"i<C-w>X<Esc>",
+"Xabc def\nxyz ab\n#1,1"
+],
+[
+"  abc def\nxyz ab",
+"jI<C-w>X<Esc>",
+"  abc defXxyz ab\n#1,10"
+],
+[
+"  abc def\nxyz ab",
+"wi<C-w>X<Esc>",
+"  Xdef\nxyz ab\n#1,3"
+],
+[
+"  abc def\nxyz ab",
+"wwi<C-w><C-w>X<Esc>",
+"  abc Xxyz ab\n#1,7"
+],
+[
+"  abc def\nxyz ab",
+"R<C-w>X<Esc>",
+"X abc def\nxyz ab\n#1,1"
+],
+[
+"  abc def\nxyz ab",
+"wR<C-w>X<Esc>",
+"  Xbc def\nxyz ab\n#1,3"
+],
+[
+"  abc def\nxyz ab",
+"wRxy<C-w>X<Esc>",
+"  abc Xef\nxyz ab\n#1,7"
+],
+[
+"  abc def\nxyz ab",
+"jR<C-w>X<Esc>",
+"  abc def\nXyz ab\n#2,1"
+],
+[
+"  abc def\nxyz ab",
+"wR<BS>X<Esc>",
+"  abcXdef\nxyz ab\n#1,6"
+],
+[
+"  abc def\nxyz ab",
+"jx",
+"  abc def\nxy ab\n#2,3"
+],
+[
+"\tabc def\nxyz abcdefghij",
+"jx",
+"\tabc def\nxyz abcdfghij\n#2,9"
+],
+[
+"  abc def\nxyz ab",
+"==",
+"abc def\nxyz ab\n#1,1"
+],
+[
+"a\n  abc def\nxyz ab",
+"j==",
+"a\nabc def\nxyz ab\n#2,1"
+],
+[
+"a\n  abc def\nxyz ab",
+"=G",
+"a\nabc def\nxyz ab\n#1,1"
+],
+[
+"\ta\n  abc def\nxyz ab",
+"=G",
+"a\nabc def\nxyz ab\n#1,1"
+],
+[
+"a;\n  abc def\nxyz ab",
+"=G",
+"a;\nabc def\nxyz ab\n#1,1"
+],
+[
+"a(b)\n  abc def\nxyz ab",
+"=G",
+"a(b)\n\tabc def\n\txyz ab\n#1,1"
+],
+[
+"a(b)\n abc;\n\n  xyz ab",
+"=G",
+"a(b)\n\tabc;\n\n\txyz ab\n#1,1"
+],
+[
+"a(b)\nb",
+"=G",
+"a(b)\n\tb\n#1,1"
+],
+[
+"a(b)\n  b\n  c",
+"=G",
+"a(b)\n\tb\n\tc\n#1,1"
+],
+[
+"a, b\nb",
+"=G",
+"a, b\nb\n#1,1"
+],
+[
+"a, b\n  b\n  c",
+"=G",
+"a, b\nb\nc\n#1,1"
+],
+[
+"<a>\n  <b>\n</a>",
+"=G",
+"<a>\n<b>\n</a>\n#1,1"
+],
+[
+"int main() {\nint x;\nif (x)\ny();\nelse {\nz();\n}\nreturn 0;\n}",
+"=G",
+"int main() {\n\tint x;\n\tif (x)\n\t\ty();\n\telse {\n\t\tz();\n\t}\n\treturn 0;\n}\n#1,1"
+],
+[
+"function f() {\nreturn 1\n}\nf()",
+"=G",
+"function f() {\n\treturn 1\n}\nf()\n#1,1"
+],
+[
+"a b",
+"o<C-w>k<Esc>",
+"a bk\n#1,4"
+],
+[
+"a b",
+"Ax<Esc>:s/a/b/<CR>`[ix",
+"xb bx\n#1,1"
+],
+[
+"abc def\nx",
+"<C-v>w><Esc>",
+"\tabc def\nx\n#1,1"
+],
+[
+"  abc def\nx",
+"<C-v>><Esc>",
+"\t  abc def\nx\n#1,3"
+],
+[
+"a abc def\nx",
+"w<C-v>><Esc>",
+"a\t  abc def\nx\n#1,3"
+],
+[
+"a\tabc def\nx",
+"w<C-v>><Esc>",
+"a\t\tabc def\nx\n#1,3"
+],
+[
+"ab  cd",
+"ll<C-v>><Esc>",
+"ab\t    cd\n#1,3"
+],
+[
+"ab   cd",
+"lll<C-v>><Esc>",
+"ab\t     cd\n#1,4"
+],
+[
+"ab  cd",
+"vA\tq<Esc>",
+"\tqab  cd\n#1,2"
+],
+[
+"ab cd",
+"<C-v>AXY<Esc>",
+"aXYb cd\n#1,1"
+],
+[
+"ab cd",
+"<C-v>A\tX<Esc>",
+"a\tXb cd\n#1,1"
+],
+[
+"ab cd\nef gh",
+"<C-v>jAXY<Esc>",
+"aXYb cd\neXYf gh\n#1,1"
+],
+[
+"ab cd\nef gh",
+"l<C-v>jAXY<Esc>",
+"abXY cd\nefXY gh\n#1,2"
+],
+[
+"ab cd\nef gh",
+"l<C-v>AXY<Esc>",
+"abXY cd\nef gh\n#1,2"
+],
+[
+"ab cd\nef gh",
+"l<C-v>lAXY<Esc>",
+"ab XYcd\nef gh\n#1,2"
+],
+[
+"ab cd\nef gh",
+"l<C-v>jlAXY<Esc>",
+"ab XYcd\nef XYgh\n#1,2"
+],
+[
+"ab cd\nef gh",
+"l<C-v>j$AXY<Esc>",
+"ab cdXY\nef ghXY\n#1,2"
+],
+[
+"ab cd\nef gh",
+"l<C-v>jlcXY<Esc>",
+"aXYcd\neXYgh\n#1,3"
+],
+[
+"ab cd\nef gh",
+"l<C-v>lcXY<Esc>",
+"aXYcd\nef gh\n#1,3"
+],
+[
+"ab cd\nef gh",
+"l<C-v>lIXY<Esc>",
+"aXYb cd\nef gh\n#1,2"
+],
+[
+"  ab cd\nef gh",
+"ww``ix<Esc>",
+"  xab cd\nef gh\n#1,3"
+],
+[
+"a  ab cd\nef gh",
+"w<C-v><<Esc>",
+"a  ab cd\nef gh\n#1,4"
+],
+[
+"a    ab cd\nef gh",
+"ll<C-v><<Esc>",
+"a ab cd\nef gh\n#1,3"
+],
+[
+"    ab cd\nef gh",
+":set sw=2<CR><C-v><<Esc>",
+"    ab cd\nef gh\n#1,5"
+],
+[
+"a.\nb",
+"J",
+"a.  b\n#1,3"
+],
+[
+"a.\n  b",
+"J",
+"a.  b\n#1,3"
+],
+[
+"a?\nb",
+"J",
+"a?  b\n#1,3"
+],
+[
+"a. \nb",
+"J",
+"a.  b\n#1,4"
+],
+[
+"a.\nb",
+"gJ",
+"a.b\n#1,3"
+],
+[
+"a.\nb",
+":s/z/y/<CR>J",
+"a.  b\n#1,3"
+],
+[
+"a.\nb",
+"r.J",
+"..  b\n#1,3"
+],
+[
+"ab\nc",
+"vEr.<Esc>J",
+"..  c\n#1,3"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"DngI<Tab>t<Esc>d2w",
+"\t(a) { b; }\n\nend x\n#1,2"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"ma<C-v>g<C-a><Esc>",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,3"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"u`acis<C-w>k<Esc>",
+"k\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"r->>kA<Tab>t<Esc>",
+"\t-ne two three\tt\nfour five six\nseven eight\n#1,16"
+],
+[
+"one two three\nfour five six\nseven eight",
+":m0<CR>gi<Tab>t<Esc>vis-=<Esc>oq<BS>z<Esc>",
+"tone two three\nz\nfour five six\nseven eight\n#2,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"gi(1)<Esc>",
+"(1)foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,3"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"oq<BS>z<Esc>",
+"a,b,c\nz\n1,2,3\n\n\tx 'q w' y\nlast line\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"yaB_0;",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"gu|-)",
+"one two three\nfour five six\nseven eight\n#3,11"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+":m0<CR>",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,3"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"gua()gu0N",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#3,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"ykW%+",
+"one two three\nfour five six\nseven eight\n#2,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"VaWu<Esc>M`.",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"gU#yiW<*`.",
+"A,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"R<C-w>k<Esc>:2d<CR>2j",
+"k,b,c\n\n\tx 'q w' y\nlast line\n#4,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"gUabAx<CR>y<Esc>:norm Ax<CR>",
+"foo bar(BAZ, QUX)x\nyx\n  if (a) { b; }\n\nend x\n#2,2"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"V=<Esc>cipq<BS>z<Esc>:v/a/d<CR>qaq",
+"\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"ne",
+"one two three\nfour five six\nseven eight\n#1,3"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"cisab <Esc>Jax<CR>y<Esc>o<Tab>t<Esc>",
+"ab x\ny\n\tt\nend x\n#3,2"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"<C-r>$Vi>$<Esc>S<Tab>t<Esc>",
+"  \tt\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,4"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+":t.<CR>d0oq<BS>z<Esc>",
+"foo bar(baz, qux)\nfoo bar(baz, qux)\nz\n  if (a) { b; }\n\nend x\n#3,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"=wgpvw,Aq<BS>z<Esc>dit",
+"one tzwo three\nfour five six\nseven eight\n#1,6"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"cTo<Tab>t<Esc><C-x>S<Tab>t<Esc>cgEab <Esc>",
+"ab \n1,2,3\n\n\tx 'q w' y\nlast line\n#1,3"
+],
+[
+"one two three\nfour five six\nseven eight",
+"E",
+"one two three\nfour five six\nseven eight\n#1,3"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"`[sx<CR>y<Esc>:norm Ax<CR>",
+"x\ny,b,cx\n1,2,3\n\n\tx 'q w' y\nlast line\n#2,6"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"==:2,3><CR>gI(1)<Esc>=ab",
+"a,b,c\n\t1,2,3\n(1)\n\tx 'q w' y\nlast line\n#3,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"_gix<CR>y<Esc>Uccq<BS>z<Esc>",
+"  x\n  z\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#2,3"
+],
+[
+"one two three\nfour five six\nseven eight",
+":2d<CR>J",
+"one two three\nseven eight\n#2,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"k",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,3"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"2w",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,5"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"i(1)<Esc>(2j",
+"(1)foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#3,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"d;",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+":2d<CR>",
+"  <p>hi there</p>\nfoo-bar.baz\n#2,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"xp",
+"ofo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,2"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"G#U",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#3,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"o(1)<Esc>xpg~^",
+"a,b,c\n(1)\n1,2,3\n\n\tx 'q w' y\nlast line\n#2,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"cHab <Esc>=i}Y",
+"ab \nif (a) { b; }\n\nend x\n#2,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+";h",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"|Ax<CR>y<Esc>2w",
+"  <p>hi there</p>x\n  y\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#3,3"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+":sort<CR>:sort<CR>",
+"\n\tx 'q w' y\n1,2,3\na,b,c\nlast line\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"FoVJ<Esc>v<C-a><Esc>",
+"  <p>hi there</p> { a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,18"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"}",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#3,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"<C-v>it)=<Esc>vjo<Esc><*%",
+"<p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"Fo(",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"(",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"i(1)<Esc>Sq<BS>z<Esc>",
+"z\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"<C-v>Aq<BS>z<Esc>WR<Tab>t<Esc>:2,3><CR>",
+"ozne \tto three\n\tfour five six\n\tseven eight\n#3,2"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"n",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"yiBv~<Esc>",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#2,11"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"<C-v>$<Esc>J",
+"a,b,c 1,2,3\n\n\tx 'q w' y\nlast line\n#1,6"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"ccx<CR>y<Esc>:v/a/d<CR>",
+"{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"h",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"gU*",
+"Foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"e",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,3"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"%EgUaw",
+"  <p>HI there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,6"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"yi[oab <Esc>gui<2w",
+"foo bar(baz, qux)\nab \n  if (a) { b; }\n\nend x\n#3,6"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"g~a\"g~i{<C-v>bap$<Esc>2p",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#3,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"ox<CR>y<Esc>vgJ<Esc>Ax<CR>y<Esc>fa",
+"foo bar(baz, qux)\nx\ny  if (a) { b; }x\ny\n\nend x\n#4,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"g~iWci}ab <Esc>",
+"  <P>HI there</p>\n{ab }\nfoo-bar.baz\n#2,4"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"*:s/a/X/<CR>g~a<Cq<BS>z<Esc>",
+"z\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"g~~2wy3l",
+"ONE TWO THREE\nfour five six\nseven eight\n#1,9"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"v=<Esc>Yg~^",
+"Foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"c2w<Tab>t<Esc>gui)ccab <Esc>",
+"\tab \n1,2,3\n\n\tx 'q w' y\nlast line\n#1,4"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"<C-v>g_$<Esc>h<C-v>Fo=<Esc>",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"xBi<C-w>k<Esc>",
+"k,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"faJjqaq",
+"one two three four five six\nseven eight\n#2,11"
+],
+[
+"one two three\nfour five six\nseven eight",
+"<C-v>aWi>p<Esc>gU{vg<C-a><Esc>J",
+"Two three four five six\nseven eight\n#1,10"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"ma2j",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#3,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"V+i}r.<Esc>",
+"foo bar(baz, qux)\n  if (a) {....}\n\nend x\n#2,11"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"=a><C-v>%g_O<Esc>n",
+"<p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"2j2j",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#3,3"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"VaWcab <Esc><C-v>x<Esc>dip+",
+"\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"^ci)(1)<Esc>iq<BS>z<Esc>",
+"one two three\nfour five six\nseven eighzt\n#3,11"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"<C-v>i'Iq<BS>z<Esc>xsq<BS>z<Esc>",
+"z,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"vr.<Esc>Aab <Esc>Xca{<C-w>k<Esc>",
+".,b,ca \n1,2,3\n\n\tx 'q w' y\nlast line\n#1,7"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+":j<CR>%:%s/\\w\\+/<&>/<CR>",
+"  <<p>>hi there</p> { a: [1, 2], b: 9 }\n<foo>-bar.baz\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+":t.<CR>",
+"a,b,c\na,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#2,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"=Fo<a<",
+"<p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"A<C-w>k<Esc>",
+"a,b,k\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,5"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"Xv0geA<Tab>t<Esc>gIx<CR>y<Esc>gIab <Esc>",
+"x\nab ytfoo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#2,3"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"V<<Esc>xgg",
+"p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"iq<BS>z<Esc>+",
+"zone two three\nfour five six\nseven eight\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"&gi(1)<Esc>",
+"(1)a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,3"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"g~;",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,3"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+">>gui(",
+"\ta,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,2"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"Fo)di'<C-v>i)r.<Esc>",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#3,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"ox<CR>y<Esc>gi(1)<Esc>$",
+"  <p>hi there</p>\n  x\n  y(1)\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#3,6"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"xG",
+"  p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#3,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"A(1)<Esc>g~bciwq<BS>z<Esc>tb",
+"one two three(z)\nfour five six\nseven eight\n#1,15"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"JTo#",
+"foo bar(baz, qux) if (a) { b; }\n\nend x\n#1,5"
+],
+[
+"one two three\nfour five six\nseven eight",
+"ix<CR>y<Esc>",
+"x\nyone two three\nfour five six\nseven eight\n#2,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"):s/a/X/<CR>",
+"one two three\nfour five six\nseven eight\n#3,11"
+],
+[
+"one two three\nfour five six\nseven eight",
+"Va}<C-a><Esc>Y#",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"gE,",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"Ax<CR>y<Esc>2j'a",
+"one two threex\ny\nfour five six\nseven eight\n#4,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"3l",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,4"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"gu3lA<C-w>k<Esc>Vi><C-a><Esc>",
+"foo bar(baz, quxk\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"b<C-v>i(ggO<Esc>",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"gix<CR>y<Esc>w$",
+"  x\n  y<p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#2,18"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"gpxya<}",
+",b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#3,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"vI<C-w>k<Esc>h=-",
+"kfoo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"g~M>apVeAx<CR>y<Esc>2j",
+"\tA,x\n\tyB,C\n\t1,2,3\n\n\tx 'q w' y\nlast line\n#4,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"A<Tab>t<Esc>",
+"one two three\tt\nfour five six\nseven eight\n#1,15"
+],
+[
+"one two three\nfour five six\nseven eight",
+"V*u<Esc>=}(",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"+",
+"one two three\nfour five six\nseven eight\n#2,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"P",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"vbgJ<Esc>",
+"a,b,c1,2,3\n\n\tx 'q w' y\nlast line\n#1,6"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"Wgg",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"cc<Tab>t<Esc>",
+"\tt\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,2"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"<C-x>j&",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"VeI(1)<Esc>o(1)<Esc>dip:t.<CR>",
+"\n\n\tx 'q w' y\nlast line\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"W",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"ccq<BS>z<Esc>",
+"z\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"&",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"==PW",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#2,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"%v_~<Esc>.N",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,3"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"gUa]",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"Foge",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+":s/a/X/<CR>ddW",
+"four five six\nseven eight\n#1,6"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+":sort<CR>g~a>faG",
+"  <P>hi there</p>\nfoo-bar.baz\n{ a: [1, 2], b: 9 }\n#3,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"=i<",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"Wyi}EM",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#3,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"xgUawi<Tab>t<Esc>;",
+"\tt,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,2"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"Vp<Esc>}E",
+"  if (a) { b; }\n\nend x\n#3,3"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"Wvcx<CR>y<Esc>S<Tab>t<Esc>e",
+"foo x\n\tt\n  if (a) { b; }\n\nend x\n#3,4"
+],
+[
+"one two three\nfour five six\nseven eight",
+"VIq<BS>z<Esc>",
+"zone two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"&''",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"Oab <Esc>k",
+"ab \none two three\nfour five six\nseven eight\n#1,3"
+],
+[
+"one two three\nfour five six\nseven eight",
+"vgex<Esc>",
+"ne two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"yyy|<C-r>~",
+"Foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,2"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"WFo",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,3"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+",:t.<CR>o<C-w>k<Esc>3x",
+"  <p>hi there</p>\n  <p>hi there</p>\n\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#3,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"<C-v>|x<Esc>gEyn",
+"ne two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"tb2pvU<Esc>",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,3"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+":sort<CR>",
+"  <p>hi there</p>\nfoo-bar.baz\n{ a: [1, 2], b: 9 }\n#1,3"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"3l=}2wE",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,5"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"-g~~",
+"  <P>HI THERE</P>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,3"
+],
+[
+"one two three\nfour five six\nseven eight",
+"cc<C-w>k<Esc>b",
+"k\nfour five six\nseven eight\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"Fo",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"oab <Esc>gi<C-w>k<Esc>",
+"a,b,c\nk\n1,2,3\n\n\tx 'q w' y\nlast line\n#2,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"da\"g_",
+"one two three\nfour five six\nseven eight\n#1,13"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"<C-v>_a[u<Esc>+g_gUM",
+"foo bar(baz, qux)\n  IF (A) { B; }\n\nend x\n#2,3"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+":s/a/X/<CR>&>2jv5|p<Esc>",
+"p>hi there</p>\n\t{ a: [1, 2], b: 9 }\n\tfoo-bar.baz\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+">+guu",
+"\tone two three\n\tfour five six\nseven eight\n#1,2"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"vaW><Esc>vx<Esc><C-a>",
+"\t  p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,4"
+],
+[
+"one two three\nfour five six\nseven eight",
+":2d<CR>>>2ph",
+"one two three\n\tseven eight\nfour five six\nfour five six\n#3,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"<C-v>|d<Esc>",
+"p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"cc<C-w>k<Esc>",
+"k\nfour five six\nseven eight\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"oab <Esc>i<C-w>k<Esc>",
+"foo bar(baz, qux)\nk \n  if (a) { b; }\n\nend x\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"G",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#5,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"W$g~%catab <Esc>",
+"foo bar(b BAZ, QUX)\n  if (a) { b; }\n\nend x\n#1,10"
+],
+[
+"one two three\nfour five six\nseven eight",
+"A(1)<Esc>",
+"one two three(1)\nfour five six\nseven eight\n#1,16"
+],
+[
+"one two three\nfour five six\nseven eight",
+":t.<CR><C-v>Gg<C-a><Esc>",
+"one two three\none two three\nfour five six\nseven eight\n#2,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"WVhi(U<Esc>gui}:sort<CR>",
+"ONE TWO THREE\nfour five six\nseven eight\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"``vr.<Esc>:2,3><CR>gUaw",
+".oo bar(baz, qux)\n\t  if (a) { b; }\n\nEND x\n#3,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"eS<C-w>k<Esc>gUU)",
+"K\nfour five six\nseven eight\n#3,11"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"gE;UU",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"lvp<Esc><2wguu",
+"<>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+":sort<CR>r-",
+"\n\tx 'q w' y\n1,2,3\na,b,c\nlast line\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"2w",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,8"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"diwwSab <Esc>",
+"ab \n1,2,3\n\n\tx 'q w' y\nlast line\n#1,3"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"i(1)<Esc>vo<Esc>",
+"(1)a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,3"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"FoN>i'W",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,5"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"vjx<Esc>:2,3><CR>",
+"  : [1, 2], b: 9 }\nfoo-bar.baz\n#1,3"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+":sort<CR>L",
+"\n  if (a) { b; }\nend x\nfoo bar(baz, qux)\n#4,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"=;<C-v>$<Esc>",
+"one two three\nfour five six\nseven eight\n#1,13"
+],
+[
+"one two three\nfour five six\nseven eight",
+"<#",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"a<C-w>k<Esc>",
+"kne two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"<C-a>W#yi'",
+"one two three\nfour five six\nseven eight\n#1,5"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+":s/a/X/<CR>",
+"X,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"==",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"+",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#2,3"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"xr-ch<Tab>t<Esc>",
+"\tt-o bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,2"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"d2w#Va)$<Esc>,",
+"b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,3"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"$",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,17"
+],
+[
+"one two three\nfour five six\nseven eight",
+"=Ni(1)<Esc>VMa(~<Esc>",
+"(1)one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"<apwgPG",
+"foo bar(baz, qux)\nif (a) { b; }\n\nend x\n#4,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"`.<C-v>faa}cab <Esc>guu",
+"  <p>hi there</p>\nab \nfoo-bar.baz\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"~:sort<CR>g~a{+",
+"\n\tx 'q w' y\n1,2,3\nA,b,c\nlast line\n#2,2"
+],
+[
+"one two three\nfour five six\nseven eight",
+":2,3><CR>",
+"one two three\n\tfour five six\n\tseven eight\n#3,2"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"gI(1)<Esc>:%s/\\w\\+/<&>/<CR>:v/a/d<CR>(",
+"(<1>)foo bar(baz, qux)\n  <if> (a) { b; }\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"Eguuvipwx<Esc>",
+"\nend x\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"3xg~i[2we",
+" two three\nfour five six\nseven eight\n#1,10"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"<C-v>r.<Esc><C-v>gJ<Esc>",
+"  .p>hi there</p>{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,18"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"gua[",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"vO<Esc>",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,3"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"gu0",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"3x<C-x>",
+"  hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,3"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"r-<a}sx<CR>y<Esc>",
+"-oo bar(baz, qux)\nx\nyf (a) { b; }\n\nend x\n#3,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"$gUi<fa3l",
+"  <p>hi there</P>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,17"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"R(1)<Esc>ci}<C-w>k<Esc>gUitgE",
+"(1),c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"<ib",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"<C-v>g_Iab <Esc>g~ggFo",
+"AB FOO BAR(BAZ, QUX)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"gUi{:v/a/d<CR>g~Lyn",
+"a,b,c\nLAST LINE\n#2,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"=isye^v=<Esc>",
+"foo bar(baz, qux)\n\tif (a) { b; }\n\nend x\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"y#diB",
+"foo bar(baz, qux)\n  if (a) {}\n\nend x\n#2,11"
+],
+[
+"one two three\nfour five six\nseven eight",
+"vBg<C-a><Esc>ix<CR>y<Esc>",
+"x\nyone two three\nfour five six\nseven eight\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"#Rq<BS>z<Esc>A<C-w>k<Esc>yi]",
+"z,b,k\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,5"
+],
+[
+"one two three\nfour five six\nseven eight",
+"gUa\"<C-v>x<Esc>",
+"ne two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"<C-v>hU<Esc><C-v>5|$<Esc>",
+"A,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,5"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"Aab <Esc>gegP",
+"  <p>hi there</p>ab \n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,19"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"gE",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"lU'a",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,4"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"jv~<Esc>gEI(1)<Esc>",
+"(1)foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,3"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"Hg~i[:2d<CR>_",
+"foo bar(baz, qux)\n\nend x\n#2,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"guggc)<Tab>t<Esc>",
+"\tt\n#1,2"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"Eci}x<CR>y<Esc>",
+"foo bar(baz, qux)\n  if (a) {x\n  y}\n\nend x\n#3,3"
+],
+[
+"one two three\nfour five six\nseven eight",
+"^mayip",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+":j<CR>",
+"one two three four five six\nseven eight\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"p",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"jgIq<BS>z<Esc>",
+"one two three\nzfour five six\nseven eight\n#2,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+":v/a/d<CR>gg",
+"\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"cc(1)<Esc>J}b",
+"(1) four five six\nseven eight\n#2,7"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"facatq<BS>z<Esc>",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,6"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"ToB<C-v>M<C-a><Esc>",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"tbs<Tab>t<Esc>Vi\"i{$<Esc>",
+"  \ttp>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#2,19"
+],
+[
+"one two three\nfour five six\nseven eight",
+"vp<Esc>",
+"ne two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"GTo",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#5,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"g_",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,5"
+],
+[
+"one two three\nfour five six\nseven eight",
+":norm Ax<CR>",
+"one two threex\nfour five six\nseven eight\n#1,14"
+],
+[
+"one two three\nfour five six\nseven eight",
+"ni(1)<Esc>g~j",
+"(1)ONE TWO THREE\nFOUR FIVE SIX\nseven eight\n#1,3"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"l",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,2"
+],
+[
+"one two three\nfour five six\nseven eight",
+":s/a/X/<CR>S<Tab>t<Esc>5|ci(ab <Esc>",
+"\tb t\nfour five six\nseven eight\n#1,3"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"]pci'q<BS>z<Esc>vEr.<Esc>",
+"  ..... there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,3"
+],
+[
+"one two three\nfour five six\nseven eight",
+"To",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"gETo",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"C<C-w>k<Esc>:sort<CR>gu}$",
+"four five six\nk\nseven eight\n#1,13"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"'aNk",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"PgIx<CR>y<Esc>",
+"x\nya,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"di[2w<C-r>",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,3"
+],
+[
+"one two three\nfour five six\nseven eight",
+"g~h:s/a/X/<CR>^Aab <Esc>",
+"One two threeab \nfour five six\nseven eight\n#1,16"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"}ngui\"<C-a>",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#3,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"tb$",
+"one two three\nfour five six\nseven eight\n#1,13"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"<C-v>iBgJ<Esc>Cx<CR>y<Esc>.",
+"a,b,cx\nx\ny\n\n\tx 'q w' y\nlast line\n#3,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"A(1)<Esc>guab",
+"a,b,c(1)\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,6"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"V{ncx<CR>y<Esc>j",
+"  x\n  y\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#3,3"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+":sort<CR>To==v)^<C-a><Esc>",
+"<p>hi there</p>\nfoo-bar.baz\n{ a: [1, 2], b: 9 }\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"L",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#5,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"gue<C-i>-:m0<CR>",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"=g_g~~gEj",
+"ONE TWO THREE\nfour five six\nseven eight\n#2,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"_S<C-w>k<Esc>",
+"k\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"<iW",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"Vi(O<Esc>L",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#3,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"uguW|#",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+":m0<CR>fa>>",
+"\t  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,4"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"Rab <Esc>",
+"  ab hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,5"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"Hge",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+":j<CR>aq<BS>z<Esc>",
+"ozne two three four five six\nseven eight\n#1,2"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"wv5|y<Esc>u:t.<CR>",
+"foo bar(baz, qux)\nfoo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#2,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"geR<Tab>t<Esc>#vNabg<C-a><Esc>",
+"\tt<p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,2"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+">i<",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+":2d<CR>2dd",
+"foo bar(baz, qux)\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"ma",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"VJ<Esc>`]:t.<CR>",
+"a,b,c 1,2,3\na,b,c 1,2,3\n\n\tx 'q w' y\nlast line\n#2,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"tb",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,3"
+],
+[
+"one two three\nfour five six\nseven eight",
+"=a)ccq<BS>z<Esc>ci<ab <Esc>Vi)<C-a><Esc>",
+"zb \nfour five six\nseven eight\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+":j<CR>",
+"a,b,c 1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"a<C-w>k<Esc>gg",
+"koo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"w",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,5"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"g~i'Vy<Esc>#",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,16"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"V$ibr.<Esc>b<C-v>J<Esc>",
+".................  { a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,18"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"ya(O<Tab>t<Esc>~*",
+"  \tT\n  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,4"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"(2ji(1)<Esc>",
+"foo bar(baz, qux)\n  if (a) { b; }\n(1)\nend x\n#3,3"
+],
+[
+"one two three\nfour five six\nseven eight",
+"`a",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+",yaBr-",
+"-ne two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"a<Tab>t<Esc>",
+"a\tt,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,3"
+],
+[
+"one two three\nfour five six\nseven eight",
+"V<C-a><Esc>s(1)<Esc>o(1)<Esc>L",
+"(1)ne two three\n(1)\nfour five six\nseven eight\n#4,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"{gUUgua]g~a]",
+"  <P>HI THERE</P>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#2,6"
+],
+[
+"one two three\nfour five six\nseven eight",
+"Rx<CR>y<Esc>gv",
+"x\nye two three\nfour five six\nseven eight\n#2,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"]p=ipO(1)<Esc><C-v>Ix<CR>y<Esc>",
+"(1x\ny)\n<p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#2,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+":sort<CR>`acBq<BS>z<Esc>dis",
+"  if (a) { b; }\nend x\nfoo bar(baz, qux)\n#1,3"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"#g~a})",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#3,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"eW2dd",
+"\nend x\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"R<Tab>t<Esc>--",
+"  \tt>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,4"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"#vBg<C-a><Esc>kax<CR>y<Esc>",
+"  <p>hi tx\n  yhere</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#2,3"
+],
+[
+"one two three\nfour five six\nseven eight",
+"xEca)q<BS>z<Esc>",
+"ne two three\nfour five six\nseven eight\n#1,2"
+],
+[
+"one two three\nfour five six\nseven eight",
+"i<C-w>k<Esc>gi<C-w>k<Esc>>;",
+"kone two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"a(1)<Esc>u>a)o<C-w>k<Esc>",
+"one two threek\nfour five six\nseven eight\n#1,14"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"^%#(",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"#k,",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+":j<CR>2jg~a[G",
+"  <p>hi there</p> { a: [1, 2], b: 9 }\nfoo-bar.baz\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"yipH'aS<C-w>k<Esc>",
+"k\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"O<C-w>k<Esc>-yw=a<",
+"k\n<p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#2,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"2p%L2j",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#4,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"2dd",
+"\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"ax<CR>y<Esc>",
+"ax\ny,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"(`[v=<Esc>w",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,2"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"(A(1)<Esc>gEM",
+"  <p>hi there</p>(1)\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#2,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+":%s/\\w\\+/<&>/<CR>-<C-v>Gfar.<Esc>k",
+"<one> two three\n.four> five six\n.seven> eight\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"geVtbi'y<Esc>X",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"g~is",
+"ONE TWO THREE\nFOUR FIVE SIX\nSEVEN EIGHT\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+":v/a/d<CR>",
+"{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"gI<C-w>k<Esc>",
+"kfoo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"o<Tab>t<Esc>Usq<BS>z<Esc>dd",
+"one two three\nfour five six\nseven eight\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"v-iWgJ<Esc>#:%s/\\w\\+/<&>/<CR>",
+"<a>,b,c1,2,3\n\n\t<x> 'q w' y\n<last> line\n#4,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"tb2p2j",
+"one two three\nfour five six\nseven eight\n#3,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"+Vi[x<Esc>",
+"foo bar(baz, qux)\n\nend x\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"gv``",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"_~da'",
+"Foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,2"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"Hg~a[v><Esc>",
+"\ta,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,2"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"`.",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,3"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"gggUa<>a>",
+"\t  <P>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,4"
+],
+[
+"one two three\nfour five six\nseven eight",
+"l:j<CR>",
+"one two three four five six\nseven eight\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"cabab <Esc>#dl",
+"ob e two three\nfour five six\nseven eight\n#1,4"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"U",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,3"
+],
+[
+"one two three\nfour five six\nseven eight",
+"cTo<C-w>k<Esc>",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"Emaguu",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,3"
+],
+[
+"one two three\nfour five six\nseven eight",
+"iab <Esc>5|",
+"ab one two three\nfour five six\nseven eight\n#1,5"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+":sort<CR>ya{",
+"\n\tx 'q w' y\n1,2,3\na,b,c\nlast line\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"=a<",
+"<p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"=gg>FogIab <Esc>vJ<Esc>",
+"ab <p>hi there</p> { a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,19"
+],
+[
+"one two three\nfour five six\nseven eight",
+"<C-v>a(I<C-w>k<Esc>",
+"kone two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"gUip}",
+"  <P>HI THERE</P>\n{ A: [1, 2], B: 9 }\nFOO-BAR.BAZ\n#3,11"
+],
+[
+"one two three\nfour five six\nseven eight",
+"pgU|ge",
+"One two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"vB=<Esc>",
+"<p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"faR<Tab>t<Esc><w",
+"t>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+":2,3><CR>",
+"foo bar(baz, qux)\n\t  if (a) { b; }\n\nend x\n#3,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"w",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,4"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"guaW",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"<C-v>p<Esc>",
+",b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"L",
+"one two three\nfour five six\nseven eight\n#3,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"gp{",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"va>d<Esc>vi}i<><Esc>vo<Esc>",
+"oo bar(baz, qux)\n\t  if (a) { b; }\n\nend x\n#2,4"
+],
+[
+"one two three\nfour five six\nseven eight",
+"oq<BS>z<Esc>ya'=gg",
+"one two three\nz\nfour five six\nseven eight\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"ci)(1)<Esc>",
+"one two three\nfour five six\nseven eight\n#3,11"
+],
+[
+"one two three\nfour five six\nseven eight",
+">enn",
+"\tone two three\nfour five six\nseven eight\n#1,2"
+],
+[
+"one two three\nfour five six\nseven eight",
+"GVgJ<Esc>va[><Esc>",
+"one two three\nfour five six\n\tseven eight\n#3,2"
+],
+[
+"one two three\nfour five six\nseven eight",
+">>",
+"\tone two three\nfour five six\nseven eight\n#1,2"
+],
+[
+"one two three\nfour five six\nseven eight",
+".<C-v>it$<Esc>`[",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"D=j<C-v>h*c(1)<Esc>:t.<CR>",
+"(1)\n(1)\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"#<C-o>",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"Ng~at2p{",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"g~ibToX3x",
+" two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"gUi]g~b0Fo",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"gE",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"v#FogJ<Esc>Dgu$vMa)y<Esc>",
+"foo bar(baz, qux)\n\nend x\n#1,8"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"da](To",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"wSq<BS>z<Esc>",
+"z\nfour five six\nseven eight\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"<i(",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"(<C-v>M$<Esc>S<Tab>t<Esc>$",
+"foo bar(baz, qux)\n  \tt\n\nend x\n#2,4"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"ToS<C-w>k<Esc>",
+"k\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"j<C-v>g<C-a><Esc>",
+"a,b,c\n2,2,3\n\n\tx 'q w' y\nlast line\n#2,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+">)2w:%s/\\w\\+/<&>/<CR>yy",
+"\t<foo> bar(baz, qux)\n\t  <if> (a) { b; }\n\n<end> x\n#4,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+">a<=iwcc(1)<Esc>",
+"(1)\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,3"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"h:t.<CR>di<V-i\"=<Esc>",
+"<p>hi there</p>\n<>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"{#''g_",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,17"
+],
+[
+"one two three\nfour five six\nseven eight",
+"3lvfaIx<CR>y<Esc>",
+"x\nyone two three\nfour five six\nseven eight\n#2,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"N",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"yy<C-v>MgJ<Esc>",
+"a,b,c1,2,3\n\tx 'q w' y\nlast line\n#1,10"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"yyv0)><Esc>",
+"\t  <p>hi there</p>\n\t{ a: [1, 2], b: 9 }\n\tfoo-bar.baz\n#1,4"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+":sort<CR>:%s/\\w\\+/<&>/<CR>:t.<CR>",
+"  <<p>>hi there</p>\n<foo>-bar.baz\n{ <a>: [1, 2], b: 9 }\n{ <a>: [1, 2], b: 9 }\n#4,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"gUi{:2,3><CR>=fa<|",
+"a,b,c\n\t1,2,3\n\n\tx 'q w' y\nlast line\n#3,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+">>:2,3><CR>XvFoggu<Esc>",
+"\tone two three\n\tfour five six\nseven eight\n#1,2"
+],
+[
+"one two three\nfour five six\nseven eight",
+"<C-v>r.<Esc>j2j",
+".ne two three\nfour five six\nseven eight\n#3,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"J",
+"a,b,c 1,2,3\n\n\tx 'q w' y\nlast line\n#1,6"
+],
+[
+"one two three\nfour five six\nseven eight",
+"jgUitdiBg_",
+"one two three\nfour five six\nseven eight\n#2,13"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"fa$",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,17"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+":norm Ax<CR>vg<C-a><Esc>",
+"a,b,cx\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,6"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+":2,3><CR>:2d<CR>",
+"  <p>hi there</p>\n\tfoo-bar.baz\n#2,2"
+],
+[
+"one two three\nfour five six\nseven eight",
+"R<C-w>k<Esc>:2d<CR>",
+"kne two three\nseven eight\n#2,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"Cx<CR>y<Esc><C-v>^j><Esc>`ag~g_",
+"x\n\tY\n\t1,2,3\n\n\tx 'q w' y\nlast line\n#2,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"2dd<C-v>A(1)<Esc>2dd",
+"\n#1,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"~gI<Tab>t<Esc>cgE<C-w>k<Esc>G",
+"kFoo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#4,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+")$yEV3lO<Esc>",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#3,11"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"ma``daW<C-v>gJ<Esc>",
+"bar(baz, qux)  if (a) { b; }\n\nend x\n#1,14"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"r-w",
+"-,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,3"
+],
+[
+"one two three\nfour five six\nseven eight",
+"vaBu<Esc>v<<Esc>",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"Aab <Esc>:norm Ax<CR>;",
+"one two threeab x\nfour five six\nseven eight\n#1,17"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+")ddP",
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#3,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"gJR<Tab>t<Esc>)vu<Esc>",
+"  <p>hi there</p>\tta: [1, 2], b: 9 }\nfoo-bar.baz\n#2,11"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"%r-b",
+"foo bar(baz, qux-\n  if (a) { b; }\n\nend x\n#1,14"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"<C-v>><Esc>L",
+"\tfoo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#4,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"{s<C-w>k<Esc>:2,3><CR><C-v>i]=<Esc>",
+"k,b,c\n\t1,2,3\n\n\tx 'q w' y\nlast line\n#3,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"g~~Cab <Esc><C-v>Tox<Esc>",
+"ab\n  if (a) { b; }\n\nend x\n#1,2"
+],
+[
+"one two three\nfour five six\nseven eight",
+"3l*VNa}<C-a><Esc>",
+"one two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"#gUi>,vtbMJ<Esc>",
+"  <p>hi there</P> { a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,18"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"#",
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz\n#1,16"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"VToGo<Esc>Vbr.<Esc>VA(1)<Esc>",
+"(1).....\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,3"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"yj",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"<C-v>hgex<Esc>{2ddj",
+"\n\tx 'q w' y\nlast line\n#2,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"geJtbgUU",
+"  <P>HI THERE</P> { A: [1, 2], B: 9 }\nfoo-bar.baz\n#1,3"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"O<Tab>t<Esc>",
+"\tt\nfoo bar(baz, qux)\n  if (a) { b; }\n\nend x\n#1,2"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"_gi(1)<Esc>:2d<CR>0",
+"(1)a,b,c\n\n\tx 'q w' y\nlast line\n#2,1"
+],
+[
+"one two three\nfour five six\nseven eight",
+"yToxyy<C-x>",
+"ne two three\nfour five six\nseven eight\n#1,1"
+],
+[
+"  <p>hi there</p>\n{ a: [1, 2], b: 9 }\nfoo-bar.baz",
+"d+B3l",
+"foo-bar.baz\n#1,4"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"u&cc<Tab>t<Esc>}",
+"\tt\n1,2,3\n\n\tx 'q w' y\nlast line\n#3,1"
+],
+[
+"foo bar(baz, qux)\n  if (a) { b; }\n\nend x",
+"_va(cq<BS>z<Esc>",
+"foo barz\n  if (a) { b; }\n\nend x\n#1,8"
+],
+[
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line",
+"da)",
+"a,b,c\n1,2,3\n\n\tx 'q w' y\nlast line\n#1,1"
+]
+]

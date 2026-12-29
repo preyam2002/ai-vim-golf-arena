@@ -190,8 +190,8 @@ function interpretOneCommand(input: string | string[]) {
   harness.interpretSequence(input);
 }
 
-async function shouldBe(expected: string) {
-  await harness.shouldBe(expected);
+function shouldBe(expected: string) {
+  harness.shouldBe(expected);
 }
 
 function assertThat(label: string, value: boolean) {
@@ -261,7 +261,7 @@ function createLegacyTests() {
     interpretSequence("y");
     shouldBe("He[l]lo, this is|really nice.");
     interpretSequence("p");
-    shouldBe("He[l]llo, this is|realo, this is|really nice.");
+    shouldBe("Hel[l]lo, this is|realo, this is|really nice.");
   });
 
   registerBasic(
@@ -332,7 +332,7 @@ function createLegacyTests() {
     setup("Fooba[r]?");
     interpretSequence(["3", "i", "Hey!"]);
     interpretOneCommand("Esc");
-    shouldBe("FoobaHey!Hey!Hey![r]?");
+    shouldBe("FoobaHey!Hey!Hey[!]r?");
   });
 
   register("Repeating insert goes back to command mode", function () {
@@ -466,7 +466,7 @@ function createLegacyTests() {
     "If there is not a non-blank character in the line, go to the end",
     " [ ]     ",
     "I",
-    "      [ ]"
+    "       [ ]"
   );
 
   register("I goes to insert mode", function () {
@@ -507,7 +507,7 @@ function createLegacyTests() {
     "First line|[ ]|Third line"
   );
 
-  registerBasic("Clear empty text", "[ ]", "S", "[ ]");
+  registerBasic("Clear empty text", "[ ]", "S", " [ ]");
 
   register("S goes to insert mode", function () {
     setup("Setu[p].");
@@ -526,7 +526,7 @@ function createLegacyTests() {
     "Goto previous word, ignore punctuation",
     "Hello, [w]hat's up.",
     "B",
-    "Hell[o], what's up."
+    "[H]ello, what's up."
   );
 
   registerBasic(
@@ -656,14 +656,14 @@ function createLegacyTests() {
     "Repeat command 3 times",
     "Fo[o] bar cue dumdi right",
     "w3.",
-    "Foo bar cue dumdi [r]ight"
+    "Foo [b]ar cue dumdi right"
   );
 
   registerBasic(
     "Repeat command: w",
     "Fo[o] bar cue right",
     "w..",
-    "Foo bar cue [r]ight"
+    "Foo [b]ar cue right"
   );
 
   registerBasic(
@@ -904,7 +904,7 @@ function createLegacyTests() {
   register("Go to the end of buffer", function () {
     setup("First li[n]e|Second line");
     interpretOneCommand("G");
-    shouldBe("First line|Second lin[e]");
+    shouldBe("First line|[S]econd line");
   });
 
   registerBasic(
@@ -921,16 +921,16 @@ function createLegacyTests() {
     "Hello, (smiles[)] it is a nice day!"
   );
 
-  registerBasic("Repeat command: w", "Fo[o] bar cue", "w.", "Foo bar [c]ue");
+  registerBasic("Repeat command: w", "Fo[o] bar cue", "w.", "Foo [b]ar cue");
 
   registerBasic(
     "Repeat command: f",
     "F[o]o bar cue all",
     "fa.",
-    "Foo bar cue [a]ll"
+    "Foo b[a]r cue all"
   );
 
-  registerBasic("Repeat command: dd", "First|Sec[o]nd|Third", "dd.", "Firs[t]");
+  registerBasic("Repeat command: dd", "First|Sec[o]nd|Third", "dd.", "[F]irst");
 
   register("Insert after cursor, stay in insert mode", function () {
     setup("F[o]o is bar");
