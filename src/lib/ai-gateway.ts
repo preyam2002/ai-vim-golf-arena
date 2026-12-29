@@ -6,6 +6,16 @@ import { generateText, gateway, createGateway } from "ai";
 export const availableModels: ModelConfig[] = [
   // Anthropic
   {
+    id: "claude-opus-5-6",
+    name: "Claude Opus 5.6",
+    provider: "Anthropic",
+  },
+  {
+    id: "claude-sonnet-5-6",
+    name: "Claude Sonnet 5.6",
+    provider: "Anthropic",
+  },
+  {
     id: "claude-opus-4-6",
     name: "Claude Opus 4.6",
     provider: "Anthropic",
@@ -17,6 +27,16 @@ export const availableModels: ModelConfig[] = [
   },
 
   // OpenAI
+  {
+    id: "gpt-6-3-astra",
+    name: "GPT-6.3 Astra",
+    provider: "OpenAI",
+  },
+  {
+    id: "gpt-6-2-sol",
+    name: "GPT-6.2 Sol",
+    provider: "OpenAI",
+  },
   {
     id: "gpt-5-4",
     name: "GPT-5.4",

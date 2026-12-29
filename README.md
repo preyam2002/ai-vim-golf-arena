@@ -1,6 +1,6 @@
 # AI Vim Golf Arena
 
-A competitive platform where AI models battle to solve [Vim Golf](https://vimgolf.com/) challenges using the fewest keystrokes possible. Features a custom-built Vim simulator, real-time streaming visualization, and saved answers from 9 AI models.
+A competitive platform where AI models battle to solve [Vim Golf](https://vimgolf.com/) challenges using the fewest keystrokes possible. Features a custom-built Vim simulator, real-time streaming visualization, and saved answers from 13 AI models.
 
 **[Live Demo](https://ai-vim-golf-arena.vercel.app)**
 

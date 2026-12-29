@@ -19,6 +19,7 @@ import path from "path";
 
 import challenges from "../data/popular-challenges.json";
 import existingSolutions from "../data/challenge-solutions.json";
+import { staticChallenges } from "../src/lib/static-challenges";
 import {
   createInitialState,
   executeKeystroke,
@@ -61,6 +62,11 @@ const MODEL_NAMES: Record<string, string> = {
   "grok-4": "Grok 4",
   "kimi-k2-5": "Kimi K2.5",
   "composer-2": "Composer 2",
+  "claude-opus-5-6": "Claude Opus 5.6",
+  "claude-sonnet-5-6": "Claude Sonnet 5.6",
+  "gpt-6-3-astra": "GPT-6.3 Astra",
+  "gpt-6-2-sol": "GPT-6.2 Sol",
+  "gemini-4-carbon": "Gemini 4 Carbon",
 };
 
 const RESPONSES_DIR = path.join(process.cwd(), "data", "cursor-responses");
@@ -159,7 +165,7 @@ function main() {
     fs.readFileSync(INDEX_PATH, "utf-8")
   );
   const challengeMap = new Map(
-    (challenges as Challenge[]).map((c) => [c.id, c])
+    [...(challenges as Challenge[]), ...staticChallenges].map((c) => [c.id, c])
   );
   const solutionMap: SolutionMap = (existingSolutions as SolutionMap) || {};
 

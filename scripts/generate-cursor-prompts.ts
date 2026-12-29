@@ -16,6 +16,7 @@ import path from "path";
 
 import challenges from "../data/popular-challenges.json";
 import existingSolutions from "../data/challenge-solutions.json";
+import { staticChallenges } from "../src/lib/static-challenges";
 
 interface Challenge {
   id: string;
@@ -38,6 +39,11 @@ const MODEL_IDS = [
   "grok-4",
   "kimi-k2-5",
   "composer-2",
+  "claude-opus-5-6",
+  "claude-sonnet-5-6",
+  "gpt-6-3-astra",
+  "gpt-6-2-sol",
+  "gemini-4-carbon",
 ];
 
 const PROMPTS_DIR = path.join(process.cwd(), "data", "cursor-prompts");
@@ -79,7 +85,7 @@ function slugify(title: string): string {
 
 function main() {
   const solutionMap = existingSolutions as SolutionMap;
-  const challengeList = challenges as Challenge[];
+  const challengeList: Challenge[] = [...(challenges as Challenge[]), ...staticChallenges];
 
   // Clean output dir
   if (fs.existsSync(PROMPTS_DIR)) {
