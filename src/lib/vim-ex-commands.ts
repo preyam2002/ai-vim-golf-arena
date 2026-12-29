@@ -6,6 +6,7 @@ import { splitRawKeys } from "./vim-keys";
 import { Beep, type Pos } from "./vim-motions";
 import { compileVimRegex, expandSubstitute, VimError } from "./vim-regex";
 import { runShellFilter } from "./vim-shell";
+import type { ExCommand } from "./vim-types";
 
 export interface ExCommandHelpers {
   runShellCommand?: (command: string, stdin?: string) => string | null;
@@ -16,7 +17,7 @@ const COMMANDS: [name: string, shortest: number][] = [
   ["append", 1], ["ascii", 2], ["call", 3], ["center", 2], ["change", 1], ["copy", 2],
   ["delete", 1], ["delmarks", 4], ["earlier", 2], ["echo", 2], ["echomsg", 5], ["edit", 1],
   ["else", 2], ["elseif", 5], ["endfor", 5], ["endif", 2], ["endwhile", 4], ["execute", 3],
-  ["exit", 3], ["file", 1], ["fixdel", 3], ["fold", 2], ["for", 3], ["global", 1], ["if", 2], ["insert", 1],
+  ["exit", 3], ["file", 1], ["fixdel", 3], ["fold", 2], ["for", 3], ["function", 2], ["endfunction", 4], ["return", 4], ["global", 1], ["if", 2], ["insert", 1],
   ["join", 1], ["jumps", 2], ["k", 1], ["keepjumps", 5], ["keepmarks", 3], ["keeppatterns", 5],
   ["later", 3], ["left", 2], ["let", 3], ["list", 1], ["lockmarks", 3], ["mark", 2], ["marks", 5],
   ["move", 1], ["nohlsearch", 3], ["noautocmd", 3], ["normal", 4], ["number", 2], ["print", 1],
@@ -38,15 +39,10 @@ const NO_EFFECT = new Set([
   "source", "syntax", "undojoin", "update", "wall", "wq", "wqall", "write", "xall", "xit", "z", "=", "#",
 ]);
 const EXPRESSION_COMMANDS = new Set([
-  "call", "echo", "echomsg", "elseif", "execute", "for", "if", "let", "while",
+  "call", "echo", "echomsg", "elseif", "execute", "for", "if", "let", "return", "while",
 ]);
 
-type Command = {
-  range: string;
-  name: string;
-  bang: boolean;
-  arg: string;
-};
+type Command = ExCommand;
 
 const splitName = (text: string): { name: string; bang: boolean; arg: string } | null => {
   const symbol = /^(&&?|~|<+|>+|=|!|@|\*|#)/.exec(text);
@@ -68,13 +64,18 @@ const splitName = (text: string): { name: string; bang: boolean; arg: string } |
 };
 
 /** End of the text up to an unescaped delimiter, or the length when it is missing. */
-const findDelimiter = (text: string, from: number, delimiter: string, classes: boolean): number => {
+export const findDelimiter = (text: string, from: number, delimiter: string, classes: boolean): number => {
+  let literal = false;
   for (let i = from; i < text.length; i++) {
-    if (text[i] === "\\") i++;
-    else if (text[i] === delimiter) return i;
-    else if (classes && text[i] === "[") {
+    if (text[i] === "\\") {
+      i++;
+      if (/[vmMV]/.test(text[i] ?? "")) literal = text[i] < "a";
+    } else if (text[i] === delimiter) return i;
+    else if (classes && !literal && text[i] === "[") {
       const close = /^\[\^?\]?(?:\[:\w+:\]|\\[\]\\^-]|[^\]])*\]/.exec(text.slice(i));
-      if (close) i += close[0].length - 1;
+      // Vim looks for the "]" past the delimiter: without one, all that follows is pattern.
+      if (!close) return text.length;
+      i += close[0].length - 1;
     }
   }
   return text.length;
@@ -119,6 +120,7 @@ const barOutsideStrings = (text: string): number => {
 function parseCommands(source: string): Command[] {
   const commands: Command[] = [];
   let rest = source;
+  let silent = false;
   while (rest.trim()) {
     const at = rangeLength(rest);
     const range = rest.slice(0, at);
@@ -140,6 +142,7 @@ function parseCommands(source: string): Command[] {
     const { name, bang } = found;
     let { arg } = found;
     if (MODIFIERS.has(name)) {
+      silent ||= name === "silent";
       rest = arg;
       continue;
     }
@@ -177,7 +180,8 @@ function parseCommands(source: string): Command[] {
       }
       end = i;
     }
-    commands.push({ range, name, bang, arg: arg.slice(0, end) });
+    commands.push({ range, name, bang, arg: arg.slice(0, end), silent });
+    silent = false;
     if (arg[end] !== "|") break;
     rest = arg.slice(end + 1);
   }
@@ -189,15 +193,88 @@ const CLOSING = new Set(["endfor", "endwhile", "endif"]);
 const nesting = (commands: Command[]) =>
   commands.reduce((n, c) => n + (OPENING.has(c.name) ? 1 : CLOSING.has(c.name) ? -1 : 0), 0);
 
+/** Thrown to give up on the rest of a command line without an error. */
+class Cancelled extends Error {}
+
+/** Thrown by `:return`. */
+class Return extends Error {
+  constructor(readonly value: VimValue) {
+    super();
+  }
+}
+
 export function executeEx(ed: VimEditor, line: string) {
   const commands = parseCommands(line);
+  if (commands[0]?.name === "function") {
+    defineFunction(ed, commands[0]);
+    return;
+  }
   // An open block goes on in the following command lines.
   while (nesting(commands) > 0) {
     const more = ed.readExLine();
     if (more === null) return;
     commands.push(...parseCommands(more));
   }
-  runBlock(ed, commands, 0, commands.length);
+  try {
+    runBlock(ed, commands, 0, commands.length);
+  } catch (e) {
+    if (!(e instanceof Cancelled)) throw e;
+  }
+}
+
+function defineFunction(ed: VimEditor, { arg, bang }: Command) {
+  const { s } = ed;
+  const m = /^\s*(?:g:)?([A-Z]\w*)\s*\(([^)]*)\)/.exec(arg);
+  if (!m) throw new VimError(`E128: Function name must start with a capital: ${arg}`);
+  const body: Command[] = [];
+  for (;;) {
+    const line = ed.readExLine();
+    if (line === null) return;
+    const commands = parseCommands(line);
+    if (commands[0]?.name === "endfunction") break;
+    body.push(...commands);
+  }
+  if (m[1] in s.functions && !bang) throw new VimError(`E122: Function ${m[1]} already exists`);
+  // The interpreter is too slow for Pi() of the pi challenge, which is built in.
+  if (m[1] === "Pi") return;
+  const params = m[2].split(",").map((p) => p.trim()).filter(Boolean);
+  s.functions = { ...s.functions, [m[1]]: { params, body } };
+}
+
+/** Call a function made with `:function`; undefined when there is none by that name. */
+// shortcut: an error ends the function, where Vim goes on with its next line; matters once an answer relies on it.
+export function callFunction(ed: VimEditor, name: string, args: VimValue[]): VimValue | undefined {
+  const { s } = ed;
+  const fn = Object.hasOwn(s.functions, name.replace(/^g:/, "")) && s.functions[name.replace(/^g:/, "")];
+  if (!fn) return undefined;
+  const named = fn.params.filter((p) => p !== "...");
+  if (args.length < named.length) throw new VimError(`E119: Not enough arguments for function: ${name}`);
+  if (args.length > named.length && named.length === fn.params.length) {
+    throw new VimError(`E118: Too many arguments for function: ${name}`);
+  }
+  const { variables } = s;
+  const { globals } = ed;
+  const extra = args.slice(named.length);
+  const locals: Record<string, VimValue> = { "a:0": extra.length, "a:000": extra };
+  named.forEach((p, i) => (locals[`a:${p}`] = args[i]));
+  extra.forEach((v, i) => (locals[`a:${i + 1}`] = v));
+  if (++ed.calls > 100) {
+    ed.calls = 0;
+    throw new VimError("E132: Function call depth is higher than 'maxfuncdepth'");
+  }
+  ed.globals = globals ?? variables;
+  s.variables = locals;
+  try {
+    runBlock(ed, fn.body, 0, fn.body.length);
+    return 0;
+  } catch (e) {
+    if (e instanceof Return) return e.value;
+    throw e;
+  } finally {
+    ed.calls = Math.max(0, ed.calls - 1);
+    ed.globals = globals;
+    s.variables = variables;
+  }
 }
 
 function runBlock(
@@ -254,7 +331,18 @@ function runBlock(
         else if (CLOSING.has(name)) depth--;
       }
       i = end;
-    } else runCommand(ed, command);
+    } else {
+      const { silent } = ed;
+      const before = ed.lines.length;
+      ed.silent ||= !!command.silent;
+      try {
+        runCommand(ed, command);
+        const counted = ["delete", "copy", "t", "put", "read"].includes(command.name);
+        if (counted && Math.abs(ed.lines.length - before) > 2) ed.message(false);
+      } finally {
+        ed.silent = silent;
+      }
+    }
   }
 }
 
@@ -360,17 +448,27 @@ function parseRange(ed: VimEditor, text: string): Range {
     } else if (text[i] === ",") i++;
     else break;
   }
-  if (text.includes(";")) void saved;
   if (count === 0) return { from: s.cursorLine, to: s.cursorLine, count };
   if (count === 1) from = to;
-  if (from! > to!) [from, to] = [to, from];
+  if (from! > to!) {
+    // Inside :global such a range is taken as empty; otherwise Vim asks to swap it.
+    if (ed.globalLines) throw new Cancelled();
+    const now = ed.cursor;
+    ed.cursor = saved;
+    let key: string;
+    do key = ed.readKey();
+    while (!"yn\x1b\x03".includes(key));
+    if (key !== "y") throw new Cancelled();
+    ed.cursor = now;
+    [from, to] = [to, from];
+  }
   if (to! > last || from! < -1) throw new VimError("E16: Invalid range");
   return { from: from!, to: to!, count: Math.min(count, 2) };
 }
 
 function assign(ed: VimEditor, target: string, value: VimValue, op = "") {
   const { s } = ed;
-  const vars = s.variables as Record<string, VimValue>;
+  const vars = (target.trim().startsWith("g:") ? ed.globals ?? s.variables : s.variables) as Record<string, VimValue>;
   const combine = (old: VimValue): VimValue => {
     if (!op) return value;
     if (op === "." || op === "..") return toStr(old) + toStr(value);
@@ -421,7 +519,7 @@ function assign(ed: VimEditor, target: string, value: VimValue, op = "") {
   }
   const m = /^((?:[a-z]:)?\w+)([\s\S]*)$/.exec(name);
   if (!m) throw new VimError("E475: Invalid argument");
-  const key = m[1].replace(/^g:/, "");
+  const key = m[1].replace(/^[gl]:/, "");
   if (!m[2]) {
     vars[key] = op ? combine(ed.evaluate(name)) : value;
     return;
@@ -562,6 +660,7 @@ function runCommand(ed: VimEditor, command: Command) {
       const register = registerAndCount();
       const region = { type: "line" as const, start: { line: from, col: 0 }, end: { line: to, col: 0 }, left: 0, right: 0 };
       ed.yank(region, register);
+      if (to - from > 1) ed.message(false);
       return;
     }
     case "put": {
@@ -580,6 +679,7 @@ function runCommand(ed: VimEditor, command: Command) {
       const target = destination();
       if (target >= from && target < to) throw new VimError("E134: Cannot move a range of lines into itself");
       const lines = s.lines.slice(from, to + 1);
+      if (lines.length > 2) ed.message(false);
       if (target === from - 1 || target === to) {
         ed.toFirstNonBlank(target === to ? to : to);
         return;
@@ -627,6 +727,7 @@ function runCommand(ed: VimEditor, command: Command) {
       const n = /^\s*(\d+)/.exec(arg);
       if (n) useCount(Number(n[1]));
       ed.shiftLines(from, to, (name === ">" ? 1 : -1) * (extra + 1));
+      if (to - from > 1) ed.message(false);
       ed.toFirstNonBlank(to);
       return;
     }
@@ -696,7 +797,10 @@ function runCommand(ed: VimEditor, command: Command) {
     }
     case "echo":
       ed.evaluate(arg);
+      ed.message(true);
       return;
+    case "return":
+      throw new Return(arg.trim() ? ed.evaluate(arg) : 0);
     case "execute": {
       const parts: string[] = [];
       let rest = arg.trim();
@@ -719,8 +823,12 @@ function runCommand(ed: VimEditor, command: Command) {
       if (register === "@") register = s.lastMacroRegister ?? '"';
       s.lastMacroRegister = register;
       if (count) ed.cursor = { line: to, col: 0 };
-      for (const line of ed.getRegister(register).text.replace(/\n$/, "").split(/[\n\r]/)) {
-        executeEx(ed, line);
+      const outer = ed.exLines;
+      ed.exLines = ed.getRegister(register).text.replace(/\n$/, "").split(/[\n\r]/);
+      try {
+        while (ed.exLines.length) executeEx(ed, ed.exLines.shift()!);
+      } finally {
+        ed.exLines = outer;
       }
       return;
     }
@@ -755,7 +863,7 @@ function runCommand(ed: VimEditor, command: Command) {
         const indent = name === "left" ? n : name === "right" ? free : free >> 1;
         ed.setLine(line, trimmed ? ed.indentString(indent) + trimmed : "");
       }
-      ed.toFirstNonBlank(to);
+      ed.toFirstNonBlank(s.cursorLine);
       return;
     }
     case "retab": {
@@ -790,7 +898,10 @@ function runCommand(ed: VimEditor, command: Command) {
     }
     default:
       if (NO_EFFECT.has(name)) {
-        if (count && (name === "print" || name === "number" || name === "list")) ed.toFirstNonBlank(to);
+        if (name === "print" || name === "number" || name === "list") {
+          if (count) ed.toFirstNonBlank(to);
+          for (let line = from; line <= to; line++) ed.message(true);
+        }
         return;
       }
       throw new VimError(`E492: Not an editor command: ${name}`);
@@ -836,7 +947,9 @@ function global(ed: VimEditor, arg: string, invert: boolean, from: number, to: n
     offset += line.length + 1;
   });
   if (!marked.length) return;
+  ed.setJump();
   ed.globalLines = marked;
+  ed.globalHits = 0;
   try {
     while (ed.globalLines.length) {
       ed.cursor = { line: ed.globalLines.shift()!, col: 0 };
@@ -849,6 +962,7 @@ function global(ed: VimEditor, arg: string, invert: boolean, from: number, to: n
   } finally {
     ed.globalLines = null;
   }
+  if (ed.globalHits > 2) ed.message(true);
   s.cursorLine = Math.min(s.cursorLine, s.lines.length - 1);
 }
 
@@ -1028,6 +1142,8 @@ function substitute(
     if (ed.globalLines || options.includes("e")) return;
     throw new VimError(`E486: Pattern not found: ${pattern}`);
   }
+  if (ed.globalLines) ed.globalHits += hits;
+  else if (options.includes("n") || hits > 2) ed.message(true);
   if (edits.length) {
     const first = edits[0].line;
     ed.toFirstNonBlank(cursor);

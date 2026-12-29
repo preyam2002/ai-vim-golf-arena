@@ -585,6 +585,751 @@
 "aaa. bbb?  ccc ddd.\neee fff\n#2,1"
 ],
 [
+"a",
+":se ma ro<CR>S<C-r>=v:warningmsg<CR><Esc>",
+"W10: Warning: Changing a readonly file\n#1,38"
+],
+[
+"a",
+":se ro<CR>xi<C-r>=v:warningmsg<CR><Esc>",
+"W10: Warning: Changing a readonly file\n#1,38"
+],
+[
+"a",
+"S<C-r>=printf('%-10.0f',0.0/0)<CR>|<C-r>=printf('%5.1f',1/0.0)<CR>|<C-r>=printf('%f',-1/0.0)<CR>|<C-r>=printf('%010.2f',0.0/0)<CR>|<C-r>=printf('%g',1/0.0)<CR>|<C-r>=printf('%F',1/0.0)<CR><Esc>",
+"nan       |  inf|-inf|       nan|inf|INF\n#1,40"
+],
+[
+"a",
+"S<C-r>=printf('%d',float2nr(0.0/0))<CR>|<C-r>=string(0.0/0)<CR>|<C-r>=printf('%e',1/0.0)<CR>|<C-r>=printf('%+f',1/0.0)<CR>|<C-r>=printf('%G',0.0/0)<CR><Esc>",
+"0|nan|inf|+inf|NAN\n#1,18"
+],
+[
+"a",
+"S<C-r>=v:warningmsg<CR><Esc>",
+"\n#1,1"
+],
+[
+"a M\nb M",
+":%s/M/X/g|%s/a/b<CR>ggJ",
+"b X b X\n#1,4"
+],
+[
+"a M\nb M\nc M\nd M",
+":%s/M/X/g<CR>ggJ",
+"a X b X\nc X\nd X\n#1,4"
+],
+[
+"a M\nb M\nc M\nd M",
+":%s/M/X/g|%s/$/b<CR>gg2J",
+"a Xb\nb Xb\nc Xb\nd Xb\n#4,1"
+],
+[
+"a M\nb M\nc M\nd M",
+":%s/M/X/g|%s/$/b<CR>ggJ",
+"a Xb\nb Xb\nc Xb\nd Xb\n#4,1"
+],
+[
+"a M\nb M\nc M\nd M",
+":%s/M/X/g|%s/$/b<CR>jx",
+"a Xb\nb Xb\nc Xb\n Xb\n#4,1"
+],
+[
+"a {\n  dd: 1\n  bbb: 2\n  c: 3\nz",
+":+;+2>|s/$/X<CR>",
+"a {\n\t  dd: 1\n\t  bbb: 2\n\t  c: 3X\nz\n#4,4"
+],
+[
+"a {\n  dd: 1\n  bbb: 2\n  c: 3\nz",
+":+;+2ce<CR>",
+"a {\n\t\t\t\t     dd: 1\n\t\t\t\t     bbb: 2\n\t\t\t\t      c: 3\nz\n#2,10"
+],
+[
+"a {\n  dd: 1\n  bbb: 2\n  c: 3\nz",
+":+;+2le2<CR>",
+"a {\n  dd: 1\n  bbb: 2\n  c: 3\nz\n#2,3"
+],
+[
+"a {\n  dd: 1\n  bbb: 2\n  c: 3\nz",
+":+;+2ri<CR>",
+"a {\n\t\t\t\t\t\t\t\t\t   dd: 1\n\t\t\t\t\t\t\t\t\t  bbb: 2\n\t\t\t\t\t\t\t\t\t    c: 3\nz\n#2,13"
+],
+[
+"a {\n  dd: 1\n  bbb: 2\n  c: 3\nz",
+":+;+2ri|,+2sor|,+2le2<CR>",
+"a {\n  c: 3\n  dd: 1\n  bbb: 2\nz\n#2,3"
+],
+[
+"a {\n  dd: 1\n  bbb: 2\n  c: 3\nz",
+":+;+2ri|s/$/X<CR>",
+"a {\n\t\t\t\t\t\t\t\t\t   dd: 1X\n\t\t\t\t\t\t\t\t\t  bbb: 2\n\t\t\t\t\t\t\t\t\t    c: 3\nz\n#2,13"
+],
+[
+"a {\n  dd: 1\n  bbb: 2\n  c: 3\nz",
+":+;+2sor<CR>",
+"a {\n  bbb: 2\n  c: 3\n  dd: 1\nz\n#2,3"
+],
+[
+"a {\n  dd: 1\n  bbb: 2\n  c: 3\nz",
+":+;+2sor|s/$/X<CR>",
+"a {\n  bbb: 2X\n  c: 3\n  dd: 1\nz\n#2,3"
+],
+[
+"a {\n  dd: 1\n  bbb: 2\n  c: 3\nz",
+":2,4ri|s/$/X<CR>",
+"a {X\n\t\t\t\t\t\t\t\t\t   dd: 1\n\t\t\t\t\t\t\t\t\t  bbb: 2\n\t\t\t\t\t\t\t\t\t    c: 3\nz\n#1,1"
+],
+[
+"a1\na2",
+":fu F()<CR>norm x<CR>endf<CR>:%call F()<CR>",
+"1\n2\n#2,1"
+],
+[
+"a1\na2",
+":fu F()<CR>norm x<CR>endf<CR>:call F()<CR>",
+"1\na2\n#1,1"
+],
+[
+"a1\na2",
+":fu F()<CR>norm x<CR>endf<CR>:g/a/call F()<CR>",
+"1\n2\n#2,1"
+],
+[
+"a1\na2",
+":fu F(...)<CR>let l:s=a:0<CR>for i in a:000<CR>let s+=i<CR>endfo<CR>retu s<CR>endf<CR>:s/$/\\=F(5,6)<CR>",
+"a113\na2\n#1,1"
+],
+[
+"a1\na2",
+":fu F(n)<CR>retu a:n<2?1:a:n*F(a:n-1)<CR>endf<CR>:s/$/\\=F(5)<CR>",
+"a1120\na2\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+"3G:1,3p<CR>kx",
+"a1\na2\n3\na4\na5\na6\na7\na8\n#3,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+"3G:for i in [1,2]<CR>s/$/b/<CR>endfor<CR>kx",
+"a1\n2\na3bb\na4\na5\na6\na7\na8\n#2,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+"3G:fu F()<CR>retu 1<CR>endf<CR>kx",
+"a1\n2\na3\na4\na5\na6\na7\na8\n#2,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+"3G:g/5/norm gg''x<CR>",
+"a1\na2\n3\na4\na5\na6\na7\na8\n#3,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+"3G:g/5/norm gg<CR>''x",
+"a1\na2\n3\na4\na5\na6\na7\na8\n#3,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+"3G:if 1<CR>s/a/b/<CR>en<CR>kx",
+"a1\n2\nb3\na4\na5\na6\na7\na8\n#2,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+"3G:p<CR>kx",
+"a1\n2\na3\na4\na5\na6\na7\na8\n#2,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%le|%s/$/b/<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\n7b\na8b\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%norm Ab<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\na7\na8b\n#7,2"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/<CR>:%s/a/c/<CR>kx",
+"c1b\nc2b\nc3b\nc4b\nc5b\nc6b\n7b\nc8b\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/|%le2<CR>kx",
+"  a1b\n  a2b\n  a3b\n  a4b\n  a5b\n  a6b\n  7b\n  a8b\n#7,3"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/|%norm Ax<CR>kx",
+"a1bx\na2bx\na3bx\na4bx\na5bx\na6bx\na7b\na8bx\n#7,3"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/|%s/a/c/n<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\na7b\n8b\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/|%s/q/c/e<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\n7b\na8b\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/|%s/q/c<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\na7b\n8b\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/|1,3d<CR>kx",
+"4b\na5b\na6b\na7b\na8b\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/|1,3j<CR>kx",
+"1b a2b a3b\na4b\na5b\na6b\na7b\na8b\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/|1,3y|%s/$/c/<CR>kx",
+"a1bc\na2bc\na3bc\na4bc\na5bc\na6bc\na7bc\n8bc\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/|ec 1<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\na7b\n8b\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/|foo<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\na7b\n8b\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/|g/1/d<CR>kx",
+"2b\na3b\na4b\na5b\na6b\na7b\na8b\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/|g/a/s/$/c/<CR>kx",
+"a1bc\na2bc\na3bc\na4bc\na5bc\na6bc\na7bc\n8bc\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/|g/a[1-4]/d<CR>kx",
+"5b\na6b\na7b\na8b\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/|if 1|en<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\n7b\na8b\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/|norm Gx<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\n7b\n8b\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b/|sor<CR>Gkx",
+"a1b\na2b\na3b\na4b\na5b\na6b\n7b\na8b\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b<CR>:%s/a/c<CR>kx",
+"c1b\nc2b\nc3b\nc4b\nc5b\nc6b\n7b\nc8b\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b|%le2<CR>kx",
+"a1b|%le2\na2b|%le2\na3b|%le2\na4b|%le2\na5b|%le2\na6b|%le2\n7b|%le2\na8b|%le2\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b|%norm Ax<CR>kx",
+"a1b|%norm Ax\na2b|%norm Ax\na3b|%norm Ax\na4b|%norm Ax\na5b|%norm Ax\na6b|%norm Ax\n7b|%norm Ax\na8b|%norm Ax\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b|%s/a/c/n<CR>kx",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b|%s/q/c/e<CR>kx",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b|%s/q/c<CR>kx",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b|1,3d<CR>kx",
+"a1b|1,3d\na2b|1,3d\na3b|1,3d\na4b|1,3d\na5b|1,3d\na6b|1,3d\n7b|1,3d\na8b|1,3d\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b|1,3j<CR>kx",
+"a1b|1,3j\na2b|1,3j\na3b|1,3j\na4b|1,3j\na5b|1,3j\na6b|1,3j\n7b|1,3j\na8b|1,3j\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b|1,3y|%s/$/c<CR>kx",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b|g/1/d<CR>kx",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b|g/a/s/$/c<CR>kx",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b|g/a[1-4]/d<CR>kx",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b|norm Gx<CR>kx",
+"a1b|norm Gx\na2b|norm Gx\na3b|norm Gx\na4b|norm Gx\na5b|norm Gx\na6b|norm Gx\n7b|norm Gx\na8b|norm Gx\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/$/b|sor<CR>Gkx",
+"a1b|sor\na2b|sor\na3b|sor\na4b|sor\na5b|sor\na6b|sor\n7b|sor\na8b|sor\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/a/X/|%s/$/b/<CR>:1<CR>x",
+"1b\nX2b\nX3b\nX4b\nX5b\nX6b\nX7b\nX8b\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/a/X/|%s/$/b/<CR><CR>ggx",
+"1b\nX2b\nX3b\nX4b\nX5b\nX6b\nX7b\nX8b\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/a/X/|%s/$/b/<CR>gg<CR>kx",
+"X1b\nX2b\nX3b\nX4b\nX5b\nX6b\n7b\nX8b\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/a/X/|%s/$/b/<CR>ggx",
+"X1b\nX2b\nX3b\nX4b\nX5b\nX6b\nX7b\n8b\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/a/X/|%s/$/b/<CR>kkbux",
+"X1b\nX2b\nX3b\nX4b\nX5b\nX6b\nX7b\n8b\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/a/X/|%s/$/b/<CR>kx",
+"X1b\nX2b\nX3b\nX4b\nX5b\nX6b\nX7b\n8b\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/a/X/|%s/$/b/<CR>u",
+"X1b\nX2b\nX3b\nX4b\nX5b\nX6b\nX7b\nX8b\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/a/X|%s/$/b<CR>:1<CR>x",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/a/X|%s/$/b<CR><CR>ggx",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/a/X|%s/$/b<CR>gg<CR>kx",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/a/X|%s/$/b<CR>ggx",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/a/X|%s/$/b<CR>kkbux",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/a/X|%s/$/b<CR>kx",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/a/X|%s/$/b<CR>u",
+"a1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%s/a/aaa/g|1s/a/b/g<CR>kx",
+"bb1\naaa2\naaa3\naaa4\naaa5\naaa6\naaa7\naaa8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%sor!|%s/$/b/<CR>kx",
+"a8b\na7b\na6b\na5b\na4b\na3b\n2b\na1b\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":%sor|%s/$/b/<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\n7b\na8b\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":1,3>|%s/$/b/<CR>kx",
+"\ta1b\n\ta2b\n\ta3b\na4b\na5b\na6b\na7b\n8b\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":1,3>|%s/$/b<CR>kx",
+"\ta1b\n\ta2b\n\ta3b\na4b\na5b\na6b\na7b\n8b\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":1,3d|%s/$/b/<CR>kx",
+"a4b\na5b\na6b\na7b\n8b\n#5,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":1,3d|%s/$/b<CR>kx",
+"a4b\na5b\na6b\na7b\n8b\n#5,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":1,3d|1,3d<CR>jkx",
+"7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":1,3m$|%s/$/b/<CR>kx",
+"a4b\na5b\na6b\na7b\na8b\na1b\na2b\n3b\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":1,3m$|%s/$/b<CR>kx",
+"a4b\na5b\na6b\na7b\na8b\na1b\na2b\n3b\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":1,3t$|%s/$/b/<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\na7b\na8b\na1b\na2b\n3b\n#11,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":1,3t$|%s/$/b<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\na7b\na8b\na1b\na2b\n3b\n#11,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":1,4j|%s/$/b/<CR>kx",
+"a1 a2 a3 a4b\na5b\na6b\n7b\na8b\n#4,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":1,4y|%s/$/b/<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\na7b\n8b\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":1,4y|pu|%s/$/b/<CR>kx",
+"a1b\na1b\na2b\na3b\na4b\na2b\na3b\na4b\na5b\na6b\na7b\n8b\n#12,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":1y|%s/$/b/|1y<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\n7b\na8b\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":1y|%s/$/b|1y<CR>kx",
+"a1b|1y\na2b|1y\na3b|1y\na4b|1y\na5b|1y\na6b|1y\n7b|1y\na8b|1y\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":2,3s/a/X/|%s/$/b/<CR>ggx",
+"1b\nX2b\nX3b\na4b\na5b\na6b\na7b\na8b\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":2,3s/a/X|%s/$/b<CR>ggx",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":5,2d<CR><CR>yjx",
+"a1\na6\n7\na8\n#3,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":5,2d<CR><Esc>jx",
+"a1\n2\na3\na4\na5\na6\na7\na8\n#2,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":5,2d<CR>nx",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":5,2d<CR>qyx",
+"a1\n6\na7\na8\n#2,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":5,2d<CR>x",
+"a1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":5,2d<CR>yx",
+"a1\n6\na7\na8\n#2,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":5,2s/a/b/|3s/$/q<CR>nx",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":ec 1|%s/$/b/<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\na7b\n8b\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":exe'%s/a/X/'|exe'%s/$/b/'<CR>kx",
+"X1b\nX2b\nX3b\nX4b\nX5b\nX6b\nX7b\n8b\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":fu! F(x,y)<CR>let g:q=a:x<CR>let z=a:y<CR>if z>1<CR>retu z<CR>en<CR>endf<CR>:1s/$/\\=F(1,5).q<CR>:2s/$/\\=F(3,1).q<CR>",
+"a151\na203\na3\na4\na5\na6\na7\na8\n#2,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":g/5/.,2d<CR>",
+"a1\na2\na3\na4\na5\na6\na7\na8\n#5,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":g/5/norm gg''x<CR>",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":g/5/norm ggG``x<CR>",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":g/[1-4]/d<CR>kx",
+"5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":g/[1-4]/d|%s/$/b/<CR>kx",
+"a5bbbb\na6bbbb\n7bbbb\na8bbbb\n#3,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":g/a/s/$/b/<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\n7b\na8b\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":g/a/s/$/b<CR>kx",
+"a1b\na2b\na3b\na4b\na5b\na6b\n7b\na8b\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":g/a[1-4]/d<CR>kx",
+"5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":norm :%s/a/X/\\r<CR>kx",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":sil %s/$/b/|%s/$/c/<CR>kx",
+"a1bc\na2bc\na3bc\na4bc\na5bc\na6bc\n7bc\na8bc\n#7,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+":sil %s/$/b|%s/$/c<CR>kx",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+"qa:5,2d<CR>yq",
+"a1\na6\na7\na8\n#2,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+"qq:%s/$/b/|%s/a/c/<CR>kxq@q",
+"c1bb\nc2bb\nc3bb\nc4bb\nc5bb\nc6bb\nc7bb\n8bb\n#8,1"
+],
+[
+"a1\na2\na3\na4\na5\na6\na7\na8",
+"qq:%s/$/b|%s/a/c<CR>kxq@q",
+"1\na2\na3\na4\na5\na6\na7\na8\n#1,1"
+],
+[
+"a[b/c]d",
+":%s/[/]/X/g<CR>",
+"a[bXc]d\n#1,1"
+],
+[
+"a[b/c]d",
+":%s/[a/]/X/g<CR>",
+"X[bXc]d\n#1,1"
+],
+[
+"a[b/c]d",
+":%s/\\V[/(/g<CR>",
+"a(b/c]d\n#1,1"
+],
+[
+"a[b/c]d",
+":%s/\\v[/(/g<CR>",
+"a[b/c]d\n#1,1"
+],
+[
+"a[b/c]d",
+":g/[/d<CR>",
+"a[b/c]d\n#1,1"
+],
+[
+"a[b/c]d\nq",
+"/[<CR>x",
+"ab/c]d\nq\n#1,2"
+],
+[
+"a[b/c]d\nq",
+":%s#[#(#g<CR>",
+"a[b/c]d\nq\n#1,1"
+],
+[
+"a[b/c]d\nq",
+":g/[/s/b/X/<CR>",
+"a[b/c]d\nq\n#1,1"
+],
+[
+"a[b[c",
+":%s/[/(/g<CR>",
+"a[b[c\n#1,1"
+],
+[
+"a[b[c]d",
+":%s/[/(/g<CR>",
+"a[b[c]d\n#1,1"
+],
+[
+"a[b[c]d",
+":%s/[/(<CR>",
+"a[b[c]d\n#1,1"
+],
+[
+"a[b[c]d",
+":%s/\\[/(/g<CR>",
+"a(b(c]d\n#1,1"
+],
+[
+"a[b[c]d",
+":%s/]/)/g|%s/[/(/g<CR>",
+"a[b[c)d\n#1,1"
+],
+[
+"a[b[c]d",
+":%s/b[/(/g<CR>",
+"a[b[c]d\n#1,1"
+],
+[
+"a\nb(\nc\n)\nd",
+":g/)/exe'norm %byw'|.,''s/^/X<CR>",
+"a\nb(\nc\n)\nd\n#2,1"
+],
+[
+"a\nb(\nx{\nc\n}\n)\nd",
+":g/)/exe'norm %bbyw'|.,''s/^/X<CR>",
+"Xa\nb(\nx{\nc\n}\n)\nd\n#1,1"
+],
+[
+"a\nb\nc",
+":2s/$/\\=\".'.\"/<CR>",
+"a\nb.'.\nc\n#2,1"
+],
+[
+"a\nb\nc",
+":3<CR>:1,''s/$/X<CR>",
+"aX\nb\nc\n#1,1"
+],
+[
+"a\nb\nc\nd",
+":fu F(x)<CR>retu a:x+1<CR>endf<CR>:%s/$/\\=F(1)<CR>",
+"a2\nb2\nc2\nd2\n#4,1"
+],
+[
+"a\nb\nc\nd",
+":g/c/exe'norm gg'|.,''s/^/X<CR>",
+"Xa\nb\nc\nd\n#1,1"
+],
+[
+"a\nb\nc\nd",
+":g/c/exe'norm k'|.,''s/^/X<CR>",
+"a\nb\nc\nd\n#2,1"
+],
+[
+"apple banana cherry",
+"cw\"<C-r>\"\"<Esc>W.",
+"\"apple\" \"apple\" cherry\n#1,15"
+],
+[
+"apple banana cherry",
+"cw\"<C-r><C-o>\"\"<Esc>W.",
+"\"apple\" \"banana\" cherry\n#1,16"
+],
+[
+"apple banana cherry",
+"cw\"<C-r><C-p>\"\"<Esc>W.",
+"\"apple\" \"banana\" cherry\n#1,16"
+],
+[
+"apple banana cherry",
+"cw\"<C-r><C-r>\"\"<Esc>W.",
+"\"apple\" \"apple\" cherry\n#1,15"
+],
+[
+"apple banana cherry",
+"cw<C-r><C-o>\"<Esc>Wcwx<C-r><C-o>-<Esc>W.",
+"apple xbanana xcherry\n#1,21"
+],
+[
+"q\na[b/c]d",
+"/[/e<CR>x",
+"\na[b/c]d\n#1,1"
+],
+[
+"let g:a=1\nif g:a\ns/^/X/\nen\nq",
+"yG:@\"<CR>",
+"Xlet g:a=1\nif g:a\ns/^/X/\nen\nq\n#1,1"
+],
+[
 "x-2016-01-01/",
 "f0f0<C-a>",
 "x-2016-02-01/\n#1,9"

@@ -24,6 +24,7 @@ export const DEFAULT_VIM_OPTIONS: VimOptions = {
   ignorecase: true,
   smartcase: true,
   gdefault: false,
+  readonly: false,
   wrapscan: true,
   startofline: true,
   tildeop: false,
@@ -102,6 +103,8 @@ export function createInitialState(
     undoCursor: null,
     lineUndo: null,
     variables: {},
+    functions: {},
+    hitEnter: false,
   };
 }
 

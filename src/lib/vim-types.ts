@@ -7,6 +7,7 @@ export interface VimOptions {
   ignorecase: boolean;
   smartcase: boolean;
   gdefault: boolean;
+  readonly: boolean;
   wrapscan: boolean;
   startofline: boolean;
   tildeop: boolean;
@@ -120,6 +121,17 @@ export interface InsertSession {
   completion?: { start: number; items: string[]; index: number };
 }
 
+/** A command of a `:` line, split into its parts. */
+export type ExCommand = {
+  range: string;
+  name: string;
+  bang: boolean;
+  arg: string;
+  silent?: boolean;
+};
+
+export type UserFunction = { params: string[]; body: ExCommand[] };
+
 export interface VimState {
   lines: string[];
   cursorLine: number;
@@ -164,4 +176,7 @@ export interface VimState {
   undoCursor: Mark | null;
   lineUndo: { line: number; col: number; text: string } | null;
   variables: Record<string, unknown>;
+  functions: Record<string, UserFunction>;
+  /** Messages fill the screen: the next key answers "Press ENTER". */
+  hitEnter: boolean;
 }

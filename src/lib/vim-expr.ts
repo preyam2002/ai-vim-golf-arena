@@ -21,6 +21,8 @@ export type VimExprHost = {
   lines: string[];
   cursor: { line: number; col: number };
   vars: Record<string, VimValue>;
+  globals: Record<string, VimValue>;
+  callFunction(name: string, args: VimValue[]): VimValue | undefined;
   ignorecase: boolean;
   submatch?: string[];
   getRegister: (name: string) => string;
@@ -178,14 +180,16 @@ const printf = (args: VimValue[]): string => {
         text = prefix + text;
       } else if ("fFeEgG".includes(type)) {
         const n = toFloat(value);
-        if (type.toLowerCase() === "f") text = Math.abs(n).toFixed(precision ?? 6);
+        if (!Number.isFinite(n)) text = Number.isNaN(n) ? "nan" : "inf";
+        else if (type.toLowerCase() === "f") text = Math.abs(n).toFixed(precision ?? 6);
         else if (type.toLowerCase() === "e") {
           text = Math.abs(n)
             .toExponential(precision ?? 6)
             .replace(/e([+-])(\d)$/, "e$10$2");
         } else text = formatFloat(Math.abs(n));
+        if (type < "a") text = text.toUpperCase();
         const sign = n < 0 ? "-" : flags.includes("+") ? "+" : flags.includes(" ") ? " " : "";
-        if (flags.includes("0") && !flags.includes("-")) {
+        if (flags.includes("0") && !flags.includes("-") && Number.isFinite(n)) {
           text = text.padStart(width - sign.length, "0");
         }
         text = sign + text;
@@ -561,7 +565,7 @@ export class VimExpression {
     if (float) return new VimFloat(Number(float));
     const number = this.eat(/^(0[xX][0-9a-fA-F]+|0[bB][01]+|\d+)/);
     if (number) return parseNumber(number);
-    const name = this.eat(/^(?:[abglstvw]:)?[a-zA-Z_][\w#]*/);
+    const name = this.eat(/^(?:a:\d+|(?:[abglstvw]:)?[a-zA-Z_][\w#]*)/);
     if (!name) throw new VimError(`E15: Invalid expression: "${this.src}"`);
     if (this.src[this.pos] === "(") {
       this.pos++;
@@ -573,8 +577,13 @@ export class VimExpression {
 
   private variable(name: string): VimValue {
     if (name in this.scope) return this.scope[name];
-    const key = name.replace(/^g:/, "");
+    if (name.startsWith("g:")) {
+      const key = name.slice(2);
+      if (key in this.host.globals) return this.host.globals[key];
+    }
+    const key = name.replace(/^l:/, "");
     if (key in this.host.vars) return this.host.vars[key];
+    if (name === "v:warningmsg") return "";
     if (name === "v:lnum") return 0;
     if (name === "v:true") return 1;
     if (name === "v:false" || name === "v:null") return 0;
@@ -744,6 +753,8 @@ export class VimExpression {
     const float = (fn: (n: number) => number) => new VimFloat(fn(toFloat(args[0])));
     const variable = this.scope[name] ?? host.vars[name.replace(/^g:/, "")];
     if (variable !== undefined && isFunc(variable)) return variable.call(args);
+    const own = host.callFunction(name, args);
+    if (own !== undefined) return own;
 
     switch (name) {
       case "submatch": {
@@ -849,7 +860,7 @@ export class VimExpression {
       case "str2float":
         return new VimFloat(parseFloat(str(0)) || 0);
       case "float2nr":
-        return Math.trunc(toFloat(args[0]));
+        return Math.trunc(toFloat(args[0])) || 0;
       case "printf":
         return printf(args);
       case "repeat": {

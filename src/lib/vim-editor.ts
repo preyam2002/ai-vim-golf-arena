@@ -3,7 +3,7 @@
 // so an unfinished command can simply be read again when the next key arrives.
 import { DIGRAPHS } from "./vim-digraphs";
 import { COMPLETION_OPTIONS } from "./vim-option-names";
-import { executeEx } from "./vim-ex-commands";
+import { callFunction, executeEx, findDelimiter } from "./vim-ex-commands";
 import { VimExpression, toStr, type VimExprHost, type VimValue } from "./vim-expr";
 import { splitRawKeys } from "./vim-keys";
 import {
@@ -157,6 +157,7 @@ export class VimEditor {
   /** Replace `remove` lines at `at`, moving marks along. */
   splice(at: number, remove: number, insert: string[]) {
     const { s } = this;
+    if (s.options.readonly) (this.globals ?? s.variables)["v:warningmsg"] ??= "W10: Warning: Changing a readonly file";
     if (s.changeTop === null) s.undoCursor = this.cursor;
     s.changeTop = Math.min(s.changeTop ?? at, at);
     if (insert.length > 50_000) s.lines = [...s.lines.slice(0, at), ...insert, ...s.lines.slice(at + remove)];
@@ -352,6 +353,8 @@ export class VimEditor {
         return at ?? { line: s.cursorLine, col: s.cursorCol };
       },
       vars: s.variables as Record<string, VimValue>,
+      globals: (this.globals ?? s.variables) as Record<string, VimValue>,
+      callFunction: (name, args) => callFunction(this, name, args),
       ignorecase: s.options.ignorecase,
       submatch,
       getRegister: (name) => this.getRegister(name).text,
@@ -477,14 +480,8 @@ export class VimEditor {
 
   /** Split "pat/offset" at the first unescaped delimiter. */
   private splitSearch(text: string, delimiter: string): [string, string | null] {
-    let inClass = false;
-    for (let i = 0; i < text.length; i++) {
-      if (text[i] === "\\") i++;
-      else if (text[i] === "[" && /^\[\^?\]?[^\]]*\]/.test(text.slice(i))) inClass = true;
-      else if (text[i] === "]") inClass = false;
-      else if (text[i] === delimiter && !inClass) return [text.slice(0, i), text.slice(i + 1)];
-    }
-    return [text, null];
+    const end = findDelimiter(text, 0, delimiter, true);
+    return end < text.length ? [text.slice(0, end), text.slice(end + 1)] : [text, null];
   }
 
   private runSearch(typed: string, forward: boolean, count: number): Motion {
@@ -574,6 +571,7 @@ export class VimEditor {
   }
   setJump(from = this.cursor) {
     const { s } = this;
+    if (this.globalLines) return;
     s.marks["'"] = from;
     s.jumps = [...s.jumps, from].slice(-100);
     s.jumpIndex = s.jumps.length;
@@ -764,12 +762,29 @@ export class VimEditor {
   }
   /** Lines a running `:global` still has to visit. */
   globalLines: number[] | null = null;
+  /** The global variables while a user function runs with its own. */
+  globals: Record<string, unknown> | null = null;
+  /** Substitutions made by a running `:global`. */
+  globalHits = 0;
+  /** How deep user functions are nested. */
+  calls = 0;
+  silent = false;
+  private messages = 0;
+  private overflow = false;
+
+  /** Count a message of the running command line. One `shown` below another scrolls the screen. */
+  message(shown: boolean) {
+    if (!this.silent && this.messages++ && shown) this.overflow = true;
+  }
 
   readKey() {
     return this.read();
   }
+  /** Lines of a register that `:@` still has to run. */
+  exLines: string[] | null = null;
+
   readExLine() {
-    return this.readLine("");
+    return this.exLines ? this.exLines.shift() ?? null : this.readLine("");
   }
   deleteLines(from: number, to: number, register: string | null) {
     const end = { line: to, col: 0 };
@@ -790,6 +805,14 @@ export class VimEditor {
       this.consumed = [];
       this.operator = null;
       this.keepWant = false;
+      if (s.hitEnter && this.depth === 0) {
+        const key = this.read();
+        // These scroll back through the messages.
+        if ("bkug".includes(key) || key === "\x80ku") continue;
+        s.hitEnter = false;
+        if (key !== CR && key !== NL && key !== " ") this.queue.push(key);
+        continue;
+      }
       try {
         if (this.inInsert) this.insertKey(this.read());
         else {
@@ -3210,9 +3233,9 @@ export class VimEditor {
         return;
       case ctrl("r"): {
         let name = read();
-        let literal = false;
+        let literal: string | null = null;
         if (name === ctrl("r") || name === ctrl("o") || name === ctrl("p")) {
-          literal = true;
+          literal = name;
           name = read();
         }
         let value: string;
@@ -3226,8 +3249,19 @@ export class VimEditor {
         } else {
           value = this.getRegister(name).text;
         }
-        const keys = splitRawKeys(value);
-        this.push(literal ? keys.flatMap((c) => (c < " " && c !== "\t" && c !== "\n" ? [ctrl("v"), c] : [c])) : keys);
+        let keys = splitRawKeys(value);
+        if (literal) keys = keys.flatMap((c) => (c < " " && c !== "\t" && c !== "\n" ? [ctrl("v"), c] : [c]));
+        if (name === "=" || !literal || literal === ctrl("r")) {
+          this.push(keys);
+          return;
+        }
+        // `.` repeats the command itself, so it takes what the register holds by then.
+        const { queue, consumed } = this;
+        this.queue = keys.reverse();
+        while (this.queue.length) this.insertKey(this.read());
+        this.queue = queue;
+        this.consumed = consumed;
+        s.insert = { ...s.insert!, typed: [...session.typed, k, literal, name] };
         return;
       }
       case ctrl("o"): {
@@ -3474,7 +3508,17 @@ export class VimEditor {
     if (visual) this.endVisual();
     if (line === null) return;
     if (line.trim() && line !== prefill) this.s.lastExCommand = line;
-    this.ex(line);
+    const outer = [this.messages, this.overflow] as const;
+    [this.messages, this.overflow] = [0, false];
+    try {
+      this.ex(line);
+    } catch (e) {
+      if (e instanceof VimError) this.message(true);
+      throw e;
+    } finally {
+      if (this.overflow && this.depth === 0) this.s.hitEnter = true;
+      [this.messages, this.overflow] = outer;
+    }
   }
   ex(line: string) {
     executeEx(this, line);
@@ -3516,4 +3560,5 @@ export const OPTION_NAMES: Record<string, string> = {
   nu: "number",
   hls: "hlsearch",
   sc: "showcmd",
+  ro: "readonly",
 };
