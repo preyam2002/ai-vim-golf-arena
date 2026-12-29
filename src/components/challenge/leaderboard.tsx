@@ -374,7 +374,8 @@ export function Leaderboard({
             </div>
           ) : activeResult.status === "error" ? (
             <div className="rounded-lg border border-dashed border-rose-400/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
-              The run failed due to an error—retry the model to view its output.
+              {activeResult.error ??
+                "The run failed due to an error—retry the model to view its output."}
             </div>
           ) : (
             <DiffViewer

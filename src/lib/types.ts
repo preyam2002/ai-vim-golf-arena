@@ -32,6 +32,8 @@ export interface RunResult {
     | "failed"
     | "aborted"
     | "error";
+  /** Why the run has no output, for status "error". */
+  error?: string;
   /**
    * Detailed token arrival timeline for replaying the exact streaming cadence.
    * timestampMs is relative to stream start.

@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   turbopack: {
-    root: "/Users/preyam/repo/ai-vim-golf-arena",
+    root: import.meta.dirname,
   },
   experimental: {
     serverActions: {

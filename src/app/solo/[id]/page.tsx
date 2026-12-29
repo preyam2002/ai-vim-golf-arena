@@ -44,7 +44,7 @@ function replayKeystrokes(startText: string, keystrokes: string): string {
   let remaining = keystrokes ?? "";
 
   while (remaining.length > 0) {
-    const stroke = extractKeystroke(remaining, state.mode);
+    const stroke = extractKeystroke(remaining);
     if (!stroke) break;
     state = executeKeystroke(state, stroke);
     remaining = remaining.slice(stroke.length);
@@ -171,7 +171,6 @@ export default function SoloChallengePage() {
   const [customChallenge, setCustomChallenge] = useState<Challenge | null>(
     null
   );
-  const [apiKey] = useState("");
   const lastResultsSignature = useRef<string>("");
 
   useEffect(() => {
@@ -350,9 +349,6 @@ export default function SoloChallengePage() {
             selectedModels={selectedModels}
             modelNames={MODEL_NAMES}
             onResultsComplete={handleResultsComplete}
-            apiKey={apiKey}
-            requiresApiKey={missingModelIds.length > 0}
-            missingModelIds={missingModelIds}
           />
         </div>
 

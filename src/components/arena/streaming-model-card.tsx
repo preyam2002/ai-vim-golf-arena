@@ -33,11 +33,18 @@ interface StreamingModelCardProps {
   onComplete: (result: RunResult) => void;
   onProgress?: (result: RunResult) => void;
   challengeId?: string;
-  apiKey?: string;
   onAbort?: () => void;
   totalModels?: number;
-  requiresApiKey?: boolean;
 }
+
+const startStep = (startText: string): ReplayStep => ({
+  keystroke: "START",
+  text: startText,
+  cursorLine: 0,
+  cursorCol: createInitialState(startText).cursorCol,
+  mode: "normal",
+  commandLine: null,
+});
 
 export function StreamingModelCard({
   modelId,
@@ -51,10 +58,8 @@ export function StreamingModelCard({
   onComplete,
   onProgress,
   challengeId,
-  apiKey,
   onAbort,
   totalModels = 1,
-  requiresApiKey = false,
 }: StreamingModelCardProps) {
   // Calculate editor height based on content so text fits without scrolling
   const contentLineCount = Math.max(
@@ -68,16 +73,7 @@ export function StreamingModelCard({
   const [playbackMode, setPlaybackMode] = useState<
     "live" | "paused" | "replay"
   >("live");
-  const [steps, setSteps] = useState<ReplayStep[]>([
-    {
-      keystroke: "START",
-      text: startText,
-      cursorLine: 0,
-      cursorCol: 0,
-      mode: "normal",
-      commandLine: null,
-    },
-  ]);
+  const [steps, setSteps] = useState<ReplayStep[]>(() => [startStep(startText)]);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [success, setSuccess] = useState(false);
   const [timeMs, setTimeMs] = useState(0);
@@ -281,7 +277,7 @@ export function StreamingModelCard({
     const newSteps: ReplayStep[] = [];
     while (sim.processedIndex < effectiveInput.length) {
       const remaining = effectiveInput.slice(sim.processedIndex);
-      const keystroke = extractKeystroke(remaining, sim.vimState.mode);
+      const keystroke = extractKeystroke(remaining);
       if (!keystroke) break;
 
       sim.vimState = executeKeystroke(sim.vimState, keystroke);
@@ -342,7 +338,7 @@ export function StreamingModelCard({
 
     // Use VimSimulator result directly
     const finalText =
-      simulatorRef.current?.vimState.lines.join("\n") || startText;
+      simulatorRef.current?.vimState.lines.join("\n") ?? startText;
 
     console.log(
       `[StreamingModelCard] Simulation finished. Final text length: ${finalText.length}`
@@ -409,31 +405,6 @@ export function StreamingModelCard({
   ]);
 
   const startStreaming = useCallback(async () => {
-    // If this model requires an API key (not cached) but none was provided, fail immediately
-    if (requiresApiKey && !apiKey) {
-      stopTimer();
-      setError(
-        "No cached solution available. Provide an API key to generate one."
-      );
-      setStatus("complete");
-      setPlaybackMode("paused");
-
-      const result: RunResult = {
-        modelId,
-        modelName,
-        keystrokes: "",
-        keystrokeCount: 0,
-        timeMs: 0,
-        success: false,
-        finalText: startText,
-        steps: [],
-        diffFromBest: 0,
-        status: "error",
-      };
-      onCompleteRef.current?.(result);
-      return;
-    }
-
     abortControllerRef.current = new AbortController();
     processingQueueRef.current = ""; // Reset buffer
 
@@ -446,7 +417,6 @@ export function StreamingModelCard({
           startText,
           targetText,
           challengeId,
-          apiKey,
           playSpeed: playSpeedRef.current,
         }),
         signal: abortControllerRef.current.signal,
@@ -558,6 +528,7 @@ export function StreamingModelCard({
         steps: [],
         diffFromBest: 0,
         status: "error",
+        error: err.message,
       };
       onCompleteRef.current?.(result);
     }
@@ -567,8 +538,6 @@ export function StreamingModelCard({
     modelId,
     modelName,
     challengeId,
-    apiKey,
-    requiresApiKey,
     finishSimulation,
     stopTimer,
   ]);
@@ -587,16 +556,7 @@ export function StreamingModelCard({
     setStatus("streaming");
     lastProgressEmitRef.current = 0;
     rawKeystrokesRef.current = "";
-    setSteps([
-      {
-        keystroke: "START",
-        text: startText,
-        cursorLine: 0,
-        cursorCol: 0,
-        mode: "normal",
-        commandLine: null,
-      },
-    ]);
+    setSteps([startStep(startText)]);
     setCurrentStepIndex(0);
     setSuccess(false);
     setError(null);

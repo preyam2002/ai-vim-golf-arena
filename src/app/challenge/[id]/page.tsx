@@ -46,7 +46,7 @@ function replayKeystrokes(startText: string, keystrokes: string): string {
   let remaining = keystrokes ?? "";
 
   while (remaining.length > 0) {
-    const stroke = extractKeystroke(remaining, state.mode);
+    const stroke = extractKeystroke(remaining);
     if (!stroke) break;
     state = executeKeystroke(state, stroke);
     remaining = remaining.slice(stroke.length);
@@ -103,7 +103,6 @@ export default function ChallengePage() {
   const [customChallenge, setCustomChallenge] = useState<Challenge | null>(
     null
   );
-  const [apiKey] = useState("");
   const lastResultsSignature = useRef<string>("");
 
   useEffect(() => {
@@ -132,11 +131,6 @@ export default function ChallengePage() {
   );
 
   const challenge = id === "custom" ? customChallenge : data?.challenge;
-  const missingModelIds =
-    challenge?.id === "custom"
-      ? availableModels.map((m) => m.id)
-      : data?.cacheStatus?.missingModelIds ?? [];
-
   useEffect(() => {
     if (
       id === "random" &&
@@ -153,7 +147,7 @@ export default function ChallengePage() {
     if (hasInitializedSelection) return;
 
     if (id === "custom") {
-      // For custom challenges, select all models (all require API key anyway)
+      // For custom challenges, select all models
       setSelectedModels(availableModels.map((m) => m.id));
       setHasInitializedSelection(true);
     } else if (!isLoading && data?.cacheStatus) {
@@ -307,9 +301,6 @@ export default function ChallengePage() {
             selectedModels={selectedModels}
             modelNames={MODEL_NAMES}
             onResultsComplete={handleResultsComplete}
-            apiKey={apiKey}
-            requiresApiKey={missingModelIds.length > 0}
-            missingModelIds={missingModelIds}
           />
         </div>
 

@@ -3,7 +3,6 @@ import { callAIGateway, availableModels } from "@/lib/ai-gateway";
 import { VimSimulator } from "@/lib/vim-simulator";
 import type { RunResult } from "@/lib/types";
 import { getOfflineSolution } from "@/lib/offline-library";
-import { isDefaultChallengeId } from "@/lib/challenge-source";
 
 export async function POST(request: NextRequest) {
   try {
@@ -18,7 +17,7 @@ export async function POST(request: NextRequest) {
     } = body;
     const systemApiKey = process.env.AI_GATEWAY_API_KEY;
 
-    if (!startText || !targetText || !modelIds || modelIds.length === 0) {
+    if (typeof startText !== "string" || typeof targetText !== "string" || !modelIds?.length) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 }
@@ -26,106 +25,42 @@ export async function POST(request: NextRequest) {
     }
 
     const results: RunResult[] = [];
-    const store = challengeId ? (await import("@/lib/store")).store : null;
-    const isDefault = challengeId ? isDefaultChallengeId(challengeId) : false;
-    const persistResult = async (result: RunResult) => {
-      if (!store || !challengeId) return;
-      const existing = await store.getResult(challengeId, result.modelId);
-      if (existing) return;
-      await store.saveResult(challengeId, result);
-    };
-
     for (const modelId of modelIds) {
       const model = availableModels.find((m) => m.id === modelId);
       if (!model) continue;
 
-      const stored =
-        challengeId && store
-          ? await store.getResult(challengeId as string, modelId)
-          : undefined;
-      const cachedOffline =
-        challengeId && getOfflineSolution(challengeId as string, modelId);
-      const cached = stored || cachedOffline;
-
-      if (isDefault) {
-        if (cached) {
-          console.log(
-            `[run] default cache hit challenge=${challengeId} model=${modelId} source=${
-              stored ? "db" : "offline"
-            }`
-          );
-          const keystrokeCount =
-            cached.keystrokeCount || countKeystrokes(cached.keystrokes || "");
-          const diffFromBest =
-            typeof bestHumanScore === "number"
-              ? keystrokeCount - bestHumanScore
-              : cached.diffFromBest ?? 0;
-
-          const result: RunResult = {
-            ...cached,
-            modelId: cached.modelId || modelId,
-            modelName: cached.modelName || model.name,
-            keystrokeCount,
-            diffFromBest,
-          };
-          const hydrated = hydrateSteps(result, startText);
-          results.push(hydrated);
-          continue;
-        }
-
-        const effectiveApiKey = apiKey || systemApiKey;
-        if (!effectiveApiKey) {
-          console.warn(
-            `[run] default cache miss challenge=${challengeId} model=${modelId} (apiKey required for first run)`
-          );
-          return NextResponse.json(
-            {
-              error:
-                "apiKey is required to generate a new solution for default challenges (pass apiKey or set AI_GATEWAY_API_KEY)",
-            },
-            { status: 401 }
-          );
-        }
-        console.log(
-          `[run] default cache miss, invoking AI gateway challenge=${challengeId} model=${modelId}`
-        );
-      }
-
-      // Custom challenges must provide an API key
-      const effectiveApiKey = apiKey || systemApiKey;
-      if (!effectiveApiKey) {
-        return NextResponse.json(
-          {
-            error:
-              "apiKey is required for custom challenges (pass apiKey or set AI_GATEWAY_API_KEY)",
-          },
-          { status: 401 }
-        );
-      }
-
+      const cached = challengeId && getOfflineSolution(challengeId, modelId);
       if (cached) {
-        console.log(
-          `[run] custom cache hit challenge=${challengeId} model=${modelId} source=${
-            stored ? "db" : "offline"
-          }`
-        );
         const keystrokeCount =
           cached.keystrokeCount || countKeystrokes(cached.keystrokes || "");
         const diffFromBest =
           typeof bestHumanScore === "number"
             ? keystrokeCount - bestHumanScore
             : cached.diffFromBest ?? 0;
-
-        const result: RunResult = {
-          ...cached,
-          modelName: cached.modelName || model.name,
-          keystrokeCount,
-          diffFromBest,
-        };
-        const hydrated = hydrateSteps(result, startText);
-        results.push(hydrated);
-        await persistResult(hydrated);
+        results.push(
+          hydrateSteps(
+            {
+              ...cached,
+              modelId: cached.modelId || modelId,
+              modelName: cached.modelName || model.name,
+              keystrokeCount,
+              diffFromBest,
+            },
+            startText
+          )
+        );
         continue;
+      }
+
+      const effectiveApiKey = apiKey || systemApiKey;
+      if (!effectiveApiKey) {
+        return NextResponse.json(
+          {
+            error:
+              "No saved answer: pass apiKey or set AI_GATEWAY_API_KEY to generate one",
+          },
+          { status: 401 }
+        );
       }
 
       const startTime = performance.now();
@@ -168,7 +103,6 @@ export async function POST(request: NextRequest) {
           diffFromBest,
         };
         results.push(result);
-        await persistResult(result);
       } catch (error) {
         console.error(`Error running model ${modelId}:`, error);
         const result: RunResult = {
@@ -183,7 +117,6 @@ export async function POST(request: NextRequest) {
           diffFromBest: 999,
         };
         results.push(result);
-        await persistResult(result);
       }
     }
 

@@ -1,18 +1,14 @@
 import type { NextRequest } from "next/server";
 import type { RunResult } from "@/lib/types";
-import {
-  availableModels,
-  callAIGateway,
-  cleanKeystrokes,
-} from "@/lib/ai-gateway";
-import { getOfflineSolution, hasOfflineSolution } from "@/lib/offline-library";
-import { isDefaultChallengeId } from "@/lib/challenge-source";
+import { callAIGateway, cleanKeystrokes } from "@/lib/ai-gateway";
+import { getOfflineSolution } from "@/lib/offline-library";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 export const revalidate = 0;
 export const maxDuration = 300;
+const MAX_REPLAY_MS = 240_000;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -54,18 +50,12 @@ async function handleStreamPost(request: NextRequest) {
   // AI SDK uses provider-specific env vars (OPENAI_API_KEY, ANTHROPIC_API_KEY, etc.)
   // No unified API key needed anymore
 
-  if (!startText || !targetText || !modelId) {
+  if (typeof startText !== "string" || typeof targetText !== "string" || !modelId) {
     return new Response(JSON.stringify({ error: "Missing required fields" }), {
       status: 400,
       headers: withCors({ "Content-Type": "application/json" }),
     });
   }
-
-  const model = availableModels.find((m) => m.id === modelId) || {
-    id: modelId,
-    name: modelId,
-    provider: "custom",
-  };
 
   const cachedSolution =
     challengeId && getOfflineSolution(challengeId, modelId);
@@ -77,61 +67,13 @@ async function handleStreamPost(request: NextRequest) {
     return streamFromCachedSolution(cachedSolution, speed);
   }
 
-  const isDefault = challengeId ? isDefaultChallengeId(challengeId) : false;
-
-  const { store } = challengeId ? await import("@/lib/store") : { store: null };
-
-  // Check DB/Redis cache for default challenges
-  if (challengeId && isDefault && store) {
-    const stored = await store.getResult(challengeId, modelId);
-    if (stored) {
-      console.log(
-        `[stream] default db cache hit challenge=${challengeId} model=${modelId}`
-      );
-      return streamFromCachedSolution(stored, speed);
-    }
-    console.warn(
-      `[stream] default cache miss challenge=${challengeId} model=${modelId} (will generate with apiKey)`
-    );
-  }
-
-  // Check if this is the daily challenge
-  const { getDailyChallenge } = await import("@/lib/challenge-source");
-
-  const today = new Date().toISOString().split("T")[0];
-  const dailyChallenge = getDailyChallenge(today);
-  const dailyId = dailyChallenge.id;
-
-  console.log(
-    `[Stream API] Processing request for challengeId: ${challengeId}`
-  );
-  console.log(`[Stream API] Today: ${today}, Daily ID: ${dailyId}`);
-
-  const isDaily = challengeId && challengeId === dailyId;
-  console.log(`[Stream API] isDaily: ${isDaily}`);
-
-  if (isDaily) {
-    const cachedResult = store
-      ? await store.getResult(challengeId, modelId)
-      : undefined;
-    if (cachedResult) {
-      console.log(
-        `[stream] daily cache hit challenge=${challengeId} model=${modelId}`
-      );
-      return streamFromCachedSolution(cachedResult, speed);
-    }
-    console.warn(
-      `[stream] daily cache miss challenge=${challengeId} model=${modelId} (will generate with apiKey)`
-    );
-  }
-
   // AI Gateway uses a single API key for all providers
   if (!process.env.AI_GATEWAY_API_KEY) {
-    console.error(
-      `[Stream API] Missing AI_GATEWAY_API_KEY (challengeId=${challengeId} dailyId=${dailyId} isDaily=${isDaily} isDefault=${isDefault})`
-    );
     return new Response(
-      JSON.stringify({ error: "Service not configured" }),
+      JSON.stringify({
+        error:
+          "Live AI runs are off on this site. Only the built-in challenges have saved answers.",
+      }),
       {
         status: 503,
         headers: withCors({ "Content-Type": "application/json" }),
@@ -151,7 +93,7 @@ async function handleStreamPost(request: NextRequest) {
     const cleanedKeystrokes = cleanKeystrokes(keystrokes);
     if (!cleanedKeystrokes.trim()) {
       console.warn(
-        `[Stream API] Empty keystrokes for modelId=${modelId} challengeId=${challengeId} isDaily=${isDaily}`
+        `[Stream API] Empty keystrokes for modelId=${modelId} challengeId=${challengeId}`
       );
       return new Response(
         JSON.stringify({ error: "Model returned empty response" }),
@@ -163,7 +105,6 @@ async function handleStreamPost(request: NextRequest) {
     }
     const tokens = cleanedKeystrokes.split("");
     const encoder = new TextEncoder();
-    const tokenTimeline: { token: string; timestampMs: number }[] = [];
     const tokenDelayMs = Math.max(
       1,
       Math.min(10, Math.floor(500 / Math.max(tokens.length, 1)))
@@ -171,37 +112,8 @@ async function handleStreamPost(request: NextRequest) {
 
     const stream = new ReadableStream({
       async start(controller) {
-        let persisted = false;
-        const persistResult = async (timeMs: number) => {
-          if (persisted || !challengeId) return;
-          persisted = true;
-          try {
-            const { store } = await import("@/lib/store");
-            const existing = await store.getResult(challengeId, modelId);
-            if (existing) return;
-            await store.saveResult(challengeId, {
-              modelId,
-              modelName: model.name ?? modelId,
-              keystrokes: cleanedKeystrokes,
-              keystrokeCount: cleanedKeystrokes.length,
-              timeMs,
-              success: true,
-              finalText: "",
-              steps: [],
-              diffFromBest: 0,
-              tokenTimeline: tokenTimeline.slice(),
-            });
-          } catch (err) {
-            console.error(
-              `[Stream API] persistResult failed (challengeId=${challengeId} modelId=${modelId}):`,
-              err
-            );
-          }
-        };
-
         for (const token of tokens) {
           const timestampMs = Date.now() - startTime;
-          tokenTimeline.push({ token, timestampMs });
           controller.enqueue(
             encoder.encode(
               `data: ${JSON.stringify({
@@ -215,8 +127,6 @@ async function handleStreamPost(request: NextRequest) {
         }
 
         const timeMs = Date.now() - startTime;
-        await persistResult(timeMs);
-
         controller.enqueue(
           encoder.encode(
             `data: ${JSON.stringify({ type: "done", timeMs })}\n\n`
@@ -235,7 +145,7 @@ async function handleStreamPost(request: NextRequest) {
     });
   } catch (error) {
     console.error(
-      `[Stream API] Fatal error (challengeId=${challengeId} dailyId=${dailyId} isDaily=${isDaily} modelId=${modelId}):`,
+      `[Stream API] Fatal error (challengeId=${challengeId} modelId=${modelId}):`,
       error
     );
     return new Response(
@@ -277,7 +187,8 @@ function streamFromCachedSolution(result: RunResult, speed: number = 1) {
     result.timeMs && result.timeMs > 0
       ? result.timeMs
       : timeline.at(-1)?.timestampMs ?? 0;
-  const safeSpeed = speed > 0 ? speed : 1;
+  // Vercel cuts the response off at maxDuration, so long runs replay faster than recorded.
+  const safeSpeed = Math.max(speed, (timeline.at(-1)?.timestampMs ?? 0) / MAX_REPLAY_MS);
 
   const stream = new ReadableStream({
     async start(controller) {

@@ -11,7 +11,6 @@ import {
   getOfflineChallenge,
   listOfflineChallenges,
 } from "./offline-library.ts";
-// ... existing code ...
 
 const BEST_HUMAN_UNKNOWN = 999;
 const MIN_BEST_HUMAN_SCORE = 2;
@@ -29,78 +28,7 @@ function isValidBestHumanScore(score?: number): score is number {
   );
 }
 
-function needsDescription(challenge: Challenge | null): boolean {
-  const desc = challenge?.description?.trim() ?? "";
-  return desc.length === 0 || PLACEHOLDER_DESCRIPTIONS.has(desc);
-}
-
-async function getCachedChallenge(id: string): Promise<Challenge | undefined> {
-  try {
-    // eslint-disable-next-line import/extensions
-    const { store } = await import("./store.ts");
-    return store.getChallenge ? store.getChallenge(id) : undefined;
-  } catch (error) {
-    console.warn(
-      `[Challenge Source] Failed to read cached challenge ${id}`,
-      error
-    );
-    return undefined;
-  }
-}
-
-async function persistChallenge(challenge: Challenge): Promise<void> {
-  try {
-    // eslint-disable-next-line import/extensions
-    const { store } = await import("./store.ts");
-    if (store.saveChallenge) {
-      await store.saveChallenge(challenge);
-    }
-  } catch (error) {
-    console.warn(
-      `[Challenge Source] Failed to persist challenge ${challenge.id}`,
-      error
-    );
-  }
-}
-
-async function getCachedBestHumanScore(
-  challengeId: string
-): Promise<number | undefined> {
-  try {
-    // eslint-disable-next-line import/extensions
-    const { store } = await import("./store.ts");
-    return store.getBestHumanScore
-      ? store.getBestHumanScore(challengeId)
-      : undefined;
-  } catch (error) {
-    console.warn(
-      `[Challenge Source] Failed to read cached best human for ${challengeId}`,
-      error
-    );
-    return undefined;
-  }
-}
-
-async function persistBestHumanScore(
-  challengeId: string,
-  score?: number
-): Promise<void> {
-  if (!isValidBestHumanScore(score)) return;
-  try {
-    // eslint-disable-next-line import/extensions
-    const { store } = await import("./store.ts");
-    if (store.saveBestHumanScore) {
-      await store.saveBestHumanScore(challengeId, score);
-    }
-  } catch (error) {
-    console.warn(
-      `[Challenge Source] Failed to persist best human for ${challengeId}`,
-      error
-    );
-  }
-}
-
-export async function fetchChallenge(id: string): Promise<Challenge> {
+export async function fetchChallenge(id: string): Promise<Challenge | null> {
   if (id === "random") {
     try {
       const randomId = await fetchRandomChallengeIdFromSource();
@@ -116,145 +44,48 @@ export async function fetchChallenge(id: string): Promise<Challenge> {
     return getRandomChallenge();
   }
 
-  const staticCandidate = getChallengeById(id);
-  const offlineCandidate = staticCandidate ? null : getOfflineChallenge(id);
-  const isOfflineChallenge = !!offlineCandidate;
+  // Bundled challenges are curated: never fetch them again.
+  const bundled = getChallengeById(id) ?? getOfflineChallenge(id);
+  if (bundled) return bundled;
 
-  let challenge: Challenge | null = staticCandidate ?? offlineCandidate ?? null;
+  // The id goes into a URL below.
+  if (!/^\w+$/.test(id)) return null;
 
-  if (!challenge) {
-    const cached = await getCachedChallenge(id);
-    if (cached) {
-      challenge = cached;
-    }
+  let challenge: Challenge | null = null;
+  try {
+    const response = await fetch(
+      `https://www.vimgolf.com/challenges/${id}.json`,
+      { next: { revalidate: 3600 } }
+    );
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+    const data = await response.json();
+    challenge = {
+      id,
+      title: data.title || "VimGolf Challenge",
+      description: "Complete the transformation",
+      startText: data.in?.data || data.input || "",
+      targetText: data.out?.data || data.output || "",
+      bestHumanScore: normalizeScore(data.best ?? data.record),
+    };
+  } catch (error) {
+    console.warn(
+      `Failed to fetch VimGolf challenge ${id} via JSON, trying the HTML page`,
+      error
+    );
   }
 
-  const needsBestHuman = (c: Challenge | null) =>
-    !c || !isValidBestHumanScore(c.bestHumanScore);
-
-  // Do not auto-refresh offline bundled challenges from remote; they are curated.
-  const shouldRefreshFromSource = false;
-
-  // Hard stop: never re-scrape default (bundled) challenges from remote.
-  if (staticCandidate || offlineCandidate) {
-    // Prefer cached best human score if the bundled one is invalid.
-    if (challenge && !isValidBestHumanScore(challenge.bestHumanScore)) {
-      const cachedBest = await getCachedBestHumanScore(id);
-      if (isValidBestHumanScore(cachedBest)) {
-        challenge.bestHumanScore = cachedBest;
-      }
-    }
-
-    if (challenge) {
-      await Promise.allSettled([
-        persistBestHumanScore(id, challenge.bestHumanScore),
-        persistChallenge(challenge),
-      ]);
-      return challenge;
-    }
-  }
-
-  if (
-    needsBestHuman(challenge) ||
-    needsDescription(challenge) ||
-    shouldRefreshFromSource
-  ) {
-    try {
-      const response = await fetch(
-        `https://www.vimgolf.com/challenges/${id}.json`,
-        {
-          next: { revalidate: 3600 },
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch challenge");
-      }
-
-      const data = await response.json();
-
-      challenge = {
-        id,
-        title: data.title || challenge?.title || "VimGolf Challenge",
-        description: challenge?.description || "Complete the transformation",
-        startText: data.in?.data || data.input || challenge?.startText || "",
-        targetText:
-          data.out?.data || data.output || challenge?.targetText || "",
-        bestHumanScore: normalizeScore(data.best ?? data.record),
-      };
-    } catch (error) {
-      console.warn(
-        `Failed to fetch VimGolf challenge ${id} via JSON, trying HTML fallback`,
-        error
-      );
-    }
-  }
-
-  // Try cached best human when we don't have a valid value.
-  if (challenge && !isValidBestHumanScore(challenge.bestHumanScore)) {
-    const cachedBest = await getCachedBestHumanScore(id);
-    if (isValidBestHumanScore(cachedBest)) {
-      challenge.bestHumanScore = cachedBest;
-    }
-  }
-
-  // Keep the curated offline text when available to avoid corrupted upstream data
-  // overriding our known-good start/target content (e.g. when the remote payload
-  // contains a diff or keystroke log instead of the actual files).
-  if (challenge && offlineCandidate) {
-    if (offlineCandidate.startText?.trim()) {
-      challenge.startText = offlineCandidate.startText;
-    }
-    if (offlineCandidate.targetText?.trim()) {
-      challenge.targetText = offlineCandidate.targetText;
-    }
-  }
-
-  // Last-resort guard: if targetText looks like a keystroke/script log, fall back to offline/static text.
-  if (challenge) {
-    const looksCorrupted =
-      challenge.targetText?.includes("entry-script") ||
-      challenge.targetText?.includes('<span class="entry-script"');
-    if (looksCorrupted) {
-      const clean = offlineCandidate || staticCandidate;
-      if (clean?.targetText?.trim()) {
-        challenge.targetText = clean.targetText;
-      }
-      if (clean?.startText?.trim()) {
-        challenge.startText = clean.startText;
-      }
-    }
-  }
-
-  // Fallback: scrape HTML page when JSON/offline/static is missing the best score or description or failed
-  if (
-    needsBestHuman(challenge) ||
-    needsDescription(challenge) ||
-    shouldRefreshFromSource
-  ) {
-    const parsed = await parseVimGolfPage(id);
-    if (parsed) {
-      challenge = {
-        id,
-        title: challenge?.title ?? parsed.title,
-        description: parsed.description,
-        startText: parsed.startText,
-        targetText: parsed.targetText,
-        bestHumanScore: parsed.bestHumanScore,
-      };
-    }
-  }
-
-  if (challenge) {
-    await Promise.allSettled([
-      persistBestHumanScore(id, challenge.bestHumanScore),
-      persistChallenge(challenge),
-    ]);
-    return challenge;
-  }
-
-  console.warn(`Falling back to random challenge after failing to load ${id}`);
-  return getRandomChallenge();
+  // The JSON has no description and often no best score: the page has both.
+  const page = await parseVimGolfPage(id);
+  if (!challenge) return page;
+  if (!page) return challenge;
+  return {
+    ...challenge,
+    description: page.description,
+    bestHumanScore: isValidBestHumanScore(challenge.bestHumanScore)
+      ? challenge.bestHumanScore
+      : page.bestHumanScore,
+  };
 }
 
 async function fetchRandomChallengeIdFromSource(): Promise<string | null> {

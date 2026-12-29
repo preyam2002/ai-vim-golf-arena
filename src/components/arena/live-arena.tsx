@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { StreamingModelCard } from "./streaming-model-card";
-import { InteractiveModelCard } from "./interactive-model-card";
 import { Loader2, Play, RotateCcw, Square } from "lucide-react";
 import type { Challenge, RunResult } from "@/lib/types";
 
@@ -11,9 +10,6 @@ interface LiveArenaProps {
   selectedModels: string[];
   modelNames: Record<string, string>;
   onResultsComplete: (results: RunResult[]) => void;
-  apiKey?: string;
-  requiresApiKey?: boolean;
-  missingModelIds?: string[];
 }
 
 export function LiveArena({
@@ -21,9 +17,6 @@ export function LiveArena({
   selectedModels,
   modelNames,
   onResultsComplete,
-  apiKey,
-  requiresApiKey = false,
-  missingModelIds = [],
 }: LiveArenaProps) {
   const [isRunning, setIsRunning] = useState(false);
   const [runKey, setRunKey] = useState(0); // Used to reset/restart all cards
@@ -37,12 +30,6 @@ export function LiveArena({
     new Set()
   );
   const [abortedModels, setAbortedModels] = useState<Set<string>>(new Set());
-  const missingModelNames = useMemo(
-    () => missingModelIds.map((id) => modelNames[id] || id),
-    [missingModelIds, modelNames]
-  );
-  const apiKeyMissing = requiresApiKey && !apiKey;
-
   const getStatusRank = useCallback((result: RunResult) => {
     switch (result.status) {
       case "complete":
@@ -261,9 +248,7 @@ export function LiveArena({
               onComplete={handleModelComplete}
               onProgress={handleModelProgress}
               challengeId={challenge.id}
-              apiKey={apiKey}
               totalModels={selectedModels.filter((id) => id !== "user").length}
-              requiresApiKey={missingModelIds.includes(modelId)}
               onAbort={() =>
                 setAbortedModels((prev) => {
                   const next = new Set(prev);

@@ -3,37 +3,11 @@ import { fetchChallenge, getAllStaticChallenges } from "@/lib/challenge-source";
 import { availableModels } from "@/lib/ai-gateway";
 import { getOfflineSolution } from "@/lib/offline-library";
 
-async function getCacheStatus(challengeId: string) {
-  try {
-    // eslint-disable-next-line import/extensions
-    const { store } = await import("@/lib/store");
-    const missingModelIds: string[] = [];
-
-    for (const { id: modelId } of availableModels) {
-      const offline = getOfflineSolution(challengeId, modelId);
-      const stored = challengeId
-        ? await store.getResult(challengeId, modelId)
-        : undefined;
-
-      if (!offline && !stored) {
-        missingModelIds.push(modelId);
-      }
-    }
-
-    return {
-      missingModelIds,
-      hasAllCached: missingModelIds.length === 0,
-    };
-  } catch (error) {
-    console.warn(
-      `[Challenge API] Failed to compute cache status for ${challengeId}`,
-      error
-    );
-    return {
-      missingModelIds: [],
-      hasAllCached: true,
-    };
-  }
+function getCacheStatus(challengeId: string) {
+  const missingModelIds = availableModels
+    .map((m) => m.id)
+    .filter((modelId) => !getOfflineSolution(challengeId, modelId));
+  return { missingModelIds, hasAllCached: missingModelIds.length === 0 };
 }
 
 export async function GET(request: NextRequest) {
@@ -97,7 +71,13 @@ export async function GET(request: NextRequest) {
     console.log(`[Challenge API] Fetching challenge: ${challengeId}`);
 
     const challenge = await fetchChallenge(challengeId);
-    const cacheStatus = await getCacheStatus(challenge.id);
+    if (!challenge) {
+      return NextResponse.json(
+        { error: "Challenge not found" },
+        { status: 404 }
+      );
+    }
+    const cacheStatus = getCacheStatus(challenge.id);
     return NextResponse.json({ challenge, cacheStatus });
   } catch (error) {
     console.error("Error fetching challenge:", error);

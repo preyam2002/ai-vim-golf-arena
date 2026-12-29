@@ -17,7 +17,7 @@ async function main() {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      modelId: "claude-opus-4-7",
+      modelId: "claude-opus-4-6",
       challengeId: "9v00674f1bfb00000000063d",
       startText: START,
       targetText: TARGET,
@@ -55,7 +55,7 @@ async function main() {
   const steps: { keystroke: string; ts: number }[] = [];
   let i = 0;
   while (i < rawInput.length) {
-    const ks = extractKeystroke(rawInput.slice(i), state.mode);
+    const ks = extractKeystroke(rawInput.slice(i));
     if (!ks) break;
     state = executeKeystroke(state, ks);
     const lastCharIdx = i + ks.length - 1;
